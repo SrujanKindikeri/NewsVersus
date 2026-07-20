@@ -1,0 +1,37 @@
+/* ============================================================
+   Verse News – Article Form (newsroom editor)
+   ============================================================ */
+
+/* CKEditor fills its container */
+.ck-editor__editable_inline {
+  min-height: 440px;
+  font-family: var(--vn-font-serif, Georgia, serif) !important;
+  font-size: 1.05rem !important;
+  line-height: 1.8 !important;
+}
+
+/* Sticky sidebar on wide screens */
+@media (min-width: 1200px) {
+  .col-xl-4 > .vn-dash-card {
+    position: sticky;
+    top: 80px;
+  }
+}
+
+/* Gallery rows */
+.vn-gallery-row { transition: background .15s; }
+.vn-gallery-row:hover { background: #f8fafc !important; }
+
+/* File input styling */
+input[type="file"].form-control {
+  padding: .35rem .5rem;
+  font-size: .875rem;
+}
+
+/* Form section label spacing */
+.vn-form-section-label + .form-label { margin-top: 0; }
+
+/* Danger zone card */
+.border-danger-subtle {
+  border: 1px solid #fecaca !important;
+}

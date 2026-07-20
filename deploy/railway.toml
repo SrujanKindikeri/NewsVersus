@@ -1,0 +1,20 @@
+# deploy/railway.toml  –  Railway.app deployment config
+# https://docs.railway.app/reference/config-as-code
+
+[build]
+builder    = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "gunicorn versenews.wsgi:application --bind 0.0.0.0:$PORT --workers 3 --timeout 120"
+healthcheckPath    = "/"
+healthcheckTimeout = 300
+restartPolicyType  = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+
+[[services]]
+name = "web"
+
+[services.variables]
+DJANGO_SETTINGS_MODULE = "versenews.settings.production"
+PORT                   = "8000"

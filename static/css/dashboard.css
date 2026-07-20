@@ -1,0 +1,345 @@
+/* ============================================================
+   Verse News – Newsroom Dashboard
+   Complete styles for the role-based workflow UI
+   ============================================================ */
+
+/* ── Layout ──────────────────────────────────────────────── */
+.vn-dashboard {
+  background: #f1f5f9;
+  min-height: calc(100vh - 64px);
+}
+
+.vn-dash-sidebar {
+  width: 260px;
+  min-width: 260px;
+  background: #0f172a;
+  border-right: 1px solid rgba(255,255,255,.06);
+  overflow-y: auto;
+  position: sticky;
+  top: 64px;
+  height: calc(100vh - 64px);
+}
+
+.vn-dash-main {
+  background: #f1f5f9;
+  overflow-x: hidden;
+}
+
+/* ── Sidebar user card ───────────────────────────────────── */
+.vn-dash-user-card {
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.08);
+}
+
+.vn-dash-avatar {
+  width: 44px; height: 44px;
+  background: var(--vn-primary);
+  color: #fff;
+  font-size: .95rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* ── Sidebar nav ─────────────────────────────────────────── */
+.vn-dash-nav-label {
+  font-size: .65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: rgba(255,255,255,.3);
+  padding: 0 .6rem;
+  margin-bottom: .35rem;
+  margin-top: .5rem;
+}
+
+.vn-dash-link {
+  color: rgba(255,255,255,.6);
+  border-radius: 8px;
+  padding: .45rem .75rem;
+  font-size: .875rem;
+  font-weight: 400;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  transition: background .15s, color .15s;
+}
+.vn-dash-link:hover {
+  background: rgba(255,255,255,.08);
+  color: #fff;
+}
+.vn-dash-link.active {
+  background: rgba(37,99,235,.35);
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+/* Count badges in sidebar */
+.vn-dash-count {
+  font-size: .7rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 20px;
+  background: rgba(255,255,255,.12);
+  color: rgba(255,255,255,.7);
+  flex-shrink: 0;
+}
+.vn-dash-count--warning { background: #fef3c7; color: #92400e; }
+.vn-dash-count--danger  { background: #fee2e2; color: #991b1b; }
+.vn-dash-count--primary { background: #dbeafe; color: #1e40af; }
+
+/* Mobile offcanvas mirrors sidebar */
+.vn-dash-offcanvas { background: #0f172a; }
+
+/* ── Cards ───────────────────────────────────────────────── */
+.vn-dash-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+
+/* ── Stat tiles ──────────────────────────────────────────── */
+.vn-stat-tile {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+.vn-stat-tile--link {
+  text-decoration: none;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.vn-stat-tile--link:hover {
+  border-color: var(--vn-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(37,99,235,.1);
+}
+.vn-stat-num {
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #0f172a;
+  font-family: var(--vn-font-sans);
+}
+.vn-stat-lbl {
+  font-size: .78rem;
+  color: #64748b;
+  margin-top: .35rem;
+  font-weight: 500;
+}
+
+/* ── Status pills ────────────────────────────────────────── */
+.vn-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.vn-status-draft          { background:#f1f5f9; color:#475569; }
+.vn-status-pending_review { background:#fef3c7; color:#92400e; }
+.vn-status-approved       { background:#d1fae5; color:#065f46; }
+.vn-status-published      { background:#dbeafe; color:#1e40af; }
+.vn-status-rejected       { background:#fee2e2; color:#991b1b; }
+.vn-status-archived       { background:#e5e7eb; color:#6b7280; }
+
+/* ── Articles table ──────────────────────────────────────── */
+.vn-articles-table thead th {
+  background: #f8fafc;
+  font-size: .72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: #94a3b8;
+  border-bottom: 1px solid #e2e8f0;
+  padding-top: .85rem;
+  padding-bottom: .85rem;
+}
+.vn-articles-table tbody td {
+  border-color: #f1f5f9;
+  vertical-align: middle;
+}
+.vn-article-row:hover { background: #fafbfd; }
+
+/* Rejection note inline row */
+.vn-rejection-row td { padding-top: 0; }
+.vn-rejection-note {
+  background: #fff5f5;
+  border-left: 3px solid #ef4444;
+  border-radius: 0 6px 6px 0;
+  padding: .5rem .75rem;
+  font-size: .82rem;
+  color: #7f1d1d;
+}
+
+/* ── Action buttons ──────────────────────────────────────── */
+.vn-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px; height: 30px;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  border: 1px solid transparent;
+  text-decoration: none;
+  transition: background .12s, color .12s, border-color .12s;
+  font-size: .9rem;
+}
+.vn-action-btn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-color: #e2e8f0;
+}
+.vn-action-btn--warning:hover { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.vn-action-btn--danger:hover  { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.vn-action-btn--primary:hover { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; }
+
+/* ── Form section labels ─────────────────────────────────── */
+.vn-form-section-label {
+  font-size: .68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: #94a3b8;
+  margin-bottom: .85rem;
+}
+
+/* ── Checkbox rows ───────────────────────────────────────── */
+.vn-check-row {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .5rem 0;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: .88rem;
+}
+.vn-check-row:last-child { border-bottom: none; }
+.vn-check-row .form-check-input { margin: 0; flex-shrink: 0; }
+
+/* ── Review queue cards ──────────────────────────────────── */
+.vn-review-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 4px rgba(0,0,0,.05);
+  transition: box-shadow .2s, transform .2s;
+}
+.vn-review-card:hover {
+  box-shadow: 0 8px 24px rgba(0,0,0,.09);
+  transform: translateY(-2px);
+}
+.vn-review-author-avatar {
+  width: 32px; height: 32px; min-width: 32px;
+  background: var(--vn-primary);
+  color: #fff;
+  border-radius: 50%;
+  font-size: .72rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* ── Article review page ─────────────────────────────────── */
+.vn-review-excerpt {
+  background: #f8fafc;
+  border-left: 3px solid var(--vn-primary);
+}
+.vn-review-body-scroll {
+  max-height: 600px;
+  overflow-y: auto;
+  padding-right: .5rem;
+}
+.vn-review-meta {
+  background: #f8fafc;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.vn-review-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: .55rem .85rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+.vn-review-meta-row:last-child { border-bottom: none; }
+
+/* ── Workflow timeline ───────────────────────────────────── */
+.vn-timeline {
+  list-style: none;
+  padding: 0; margin: 0;
+  position: relative;
+}
+.vn-timeline::before {
+  content: '';
+  position: absolute;
+  left: 7px; top: 6px;
+  bottom: 0;
+  width: 1px;
+  background: #e2e8f0;
+}
+.vn-timeline-item {
+  position: relative;
+  padding-left: 24px;
+  padding-bottom: 1rem;
+}
+.vn-timeline-item:last-child { padding-bottom: 0; }
+.vn-timeline-dot {
+  position: absolute;
+  left: 0; top: 5px;
+  width: 15px; height: 15px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #e2e8f0;
+  flex-shrink: 0;
+}
+/* dot colours match status pills */
+.vn-timeline-dot.vn-status-draft          { background: #94a3b8; }
+.vn-timeline-dot.vn-status-pending_review { background: #f59e0b; }
+.vn-timeline-dot.vn-status-approved       { background: #10b981; }
+.vn-timeline-dot.vn-status-published      { background: var(--vn-primary); }
+.vn-timeline-dot.vn-status-rejected       { background: #ef4444; }
+.vn-timeline-dot.vn-status-archived       { background: #6b7280; }
+
+/* ── Notifications ───────────────────────────────────────── */
+.vn-notif-row { transition: background .12s; }
+.vn-notif-row:hover { background: #fafbfd; }
+.vn-notif-row--unread { background: #eff6ff; }
+.vn-notif-row--unread:hover { background: #dbeafe; }
+
+.vn-notif-icon {
+  width: 36px; height: 36px; min-width: 36px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .9rem;
+}
+.vn-notif-submitted { background: #f0fdf4; color: #16a34a; }
+.vn-notif-approved  { background: #d1fae5; color: #065f46; }
+.vn-notif-rejected  { background: #fee2e2; color: #991b1b; }
+.vn-notif-published { background: #dbeafe; color: #1e40af; }
+.vn-notif-edited    { background: #fef3c7; color: #92400e; }
+
+.vn-notif-unread-dot {
+  width: 8px; height: 8px;
+  background: var(--vn-primary);
+  border-radius: 50%;
+  margin-top: 4px;
+}
+
+/* ── Confirm dialogs ─────────────────────────────────────── */
+.vn-confirm-icon {
+  width: 72px; height: 72px;
+  border-radius: 20px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem;
+}
+.vn-confirm-icon--danger  { background: #fee2e2; color: #dc2626; }
+.vn-confirm-icon--warning { background: #fef3c7; color: #d97706; }
+.vn-confirm-icon--success { background: #d1fae5; color: #059669; }
+
+/* ── Tracking-wide utility ───────────────────────────────── */
+.tracking-wide { letter-spacing: .08em; }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 991.98px) {
+  .vn-dash-sidebar { display: none !important; }
+  .vn-dash-main { padding: 1.25rem !important; }
+}

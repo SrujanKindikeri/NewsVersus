@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% load static news_tags %}
+
+{% block meta_description %}Browse the latest news articles from Verse News – {{ title }}.{% endblock %}
+
+{% block content %}
+
+<!-- ── Page header ── -->
+<section class="vn-list-header">
+  <div class="container">
+    <div class="row align-items-center gy-3 py-4">
+      <div class="col-md-7">
+        <nav aria-label="breadcrumb" class="mb-2">
+          <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+            <li class="breadcrumb-item active" aria-current="page">News</li>
+          </ol>
+        </nav>
+        <h1 class="h2 fw-bold mb-0">{{ title }}</h1>
+        {% if page_obj.paginator.count %}
+        <p class="text-muted small mt-1 mb-0">{{ page_obj.paginator.count }} article{{ page_obj.paginator.count|pluralize }}</p>
+        {% endif %}
+      </div>
+      <div class="col-md-5">
+        <form method="get" action="{% url 'news:search' %}" class="d-flex gap-2" role="search">
+          <input type="text" name="q" value="{{ request.GET.q|default:'' }}"
+                 class="form-control" placeholder="Search articles…" aria-label="Search articles" />
+          <button class="btn btn-primary px-3" type="submit" aria-label="Submit search">
+            <i class="bi bi-search"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Category filter tabs -->
+    <div class="vn-filter-tabs pb-0">
+      <a href="{% url 'news:article_list' %}"
+         class="vn-filter-tab {% if not request.GET.category %}active{% endif %}">
+        All
+      </a>
+      {% for cat in categories %}
+      <a href="?category={{ cat.id }}"
+         class="vn-filter-tab {% if request.GET.category == cat.id|stringformat:'s' %}active{% endif %}"
+         style="{% if request.GET.category == cat.id|stringformat:'s' %}border-color:{{ cat.color }};color:{{ cat.color }};{% endif %}">
+        <i class="bi {{ cat.icon }} me-1"></i>{{ cat.name }}
+        <span class="vn-filter-tab-count">{{ cat.pub_count }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── Content ── -->
+<section class="py-5">
+  <div class="container">
+    <div class="row g-5">
+
+      <!-- Articles -->
+      <div class="col-lg-8">
+        {% if page_obj.object_list %}
+
+        <!-- First card large on page 1 when no filter -->
+        {% if page_obj.number == 1 and not request.GET.q %}
+        <div class="mb-5">
+          <div class="vn-featured-card rounded-3 overflow-hidden">
+            <a href="{{ page_obj.object_list.0.get_absolute_url }}" class="d-block vn-featured-card-thumb">
+              {% if page_obj.object_list.0.featured_image %}
+              <img src="{{ page_obj.object_list.0.featured_image.url }}"
+                   alt="{{ page_obj.object_list.0.title }}"
+                   class="w-100 h-100" style="object-fit:cover;" />
+              {% else %}
+              <div class="w-100 h-100 d-flex align-items-center justify-content-center"
+                   style="background:{{ page_obj.object_list.0.category.color }}18;">
+                <i class="bi {{ page_obj.object_list.0.category.icon }}"
+                   style="font-size:3rem;color:{{ page_obj.object_list.0.category.color }};opacity:.35;"></i>
+              </div>
+              {% endif %}
+            </a>
+            <div class="p-4">
+              <div class="d-flex gap-2 mb-2">
+                <a href="{{ page_obj.object_list.0.category.get_absolute_url }}"
+                   class="vn-cat-pill text-decoration-none"
+                   style="background:{{ page_obj.object_list.0.category.color }}18;color:{{ page_obj.object_list.0.category.color }};">
+                  {{ page_obj.object_list.0.category.name }}
+                </a>
+                {% if page_obj.object_list.0.is_breaking %}
+                <span class="vn-breaking-pill">Breaking</span>
+                {% endif %}
+              </div>
+              <h2 class="vn-featured-card-title">
+                <a href="{{ page_obj.object_list.0.get_absolute_url }}"
+                   class="text-decoration-none stretched-link vn-link-dark">
+                  {{ page_obj.object_list.0.title }}
+                </a>
+              </h2>
+              <p class="text-muted mb-3">{{ page_obj.object_list.0.excerpt|truncatewords:30 }}</p>
+              <div class="d-flex align-items-center gap-3">
+                <a href="{% url 'news:author' page_obj.object_list.0.author.username %}"
+                   class="vn-card-meta fw-semibold text-decoration-none vn-link-muted">
+                  {{ page_obj.object_list.0.author.get_full_name|default:page_obj.object_list.0.author.username }}
+                </a>
+                <span class="vn-card-meta">
+                  {% if page_obj.object_list.0.publish_date %}{{ page_obj.object_list.0.publish_date|date:"F j, Y" }}{% endif %}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4">
+          {% for article in page_obj|slice:"1:" %}
+          <div class="col-sm-6">
+            {% include 'news/partials/article_card.html' with article=article %}
+          </div>
+          {% endfor %}
+        </div>
+
+        {% else %}
+        <div class="row g-4">
+          {% for article in page_obj %}
+          <div class="col-sm-6">
+            {% include 'news/partials/article_card.html' with article=article %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <nav class="mt-5" aria-label="Articles pagination">
+          <ul class="pagination justify-content-center gap-1">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+              <a class="page-link rounded-2" href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}page={{ page_obj.previous_page_number }}">
+                <i class="bi bi-chevron-left"></i>
+              </a>
+            </li>
+            {% endif %}
+            {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <li class="page-item active"><span class="page-link rounded-2">{{ num }}</span></li>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <li class="page-item">
+              <a class="page-link rounded-2" href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}page={{ num }}">{{ num }}</a>
+            </li>
+            {% endif %}
+            {% endfor %}
+            {% if page_obj.has_next %}
+            <li class="page-item">
+              <a class="page-link rounded-2" href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}page={{ page_obj.next_page_number }}">
+                <i class="bi bi-chevron-right"></i>
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5">
+          <i class="bi bi-newspaper text-muted" style="font-size:4rem;opacity:.3;"></i>
+          <p class="text-muted mt-3 fs-5 fw-semibold">No articles found.</p>
+          <a href="{% url 'news:article_list' %}" class="btn btn-outline-primary mt-2">
+            <i class="bi bi-arrow-left me-2"></i>Clear filters
+          </a>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Sidebar -->
+      <div class="col-lg-4">
+        <div class="sticky-top" style="top:80px;">
+          {% include 'news/partials/sidebar.html' with categories=categories %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+{% endblock %}

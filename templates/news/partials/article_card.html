@@ -1,0 +1,136 @@
+{% load static %}
+{# Variants: default (vertical), horizontal, mini — pass card_style='horizontal'|'mini' #}
+
+{% if card_style == 'horizontal' %}
+{# ── Horizontal card ── #}
+<article class="vn-card-h d-flex gap-3 align-items-start">
+  <a href="{{ article.get_absolute_url }}" class="vn-card-h-thumb flex-shrink-0">
+    {% if article.featured_image %}
+    <img src="{{ article.featured_image.url }}" alt="{{ article.title }}"
+         class="w-100 h-100" style="object-fit:cover;" loading="lazy" />
+    {% else %}
+    <div class="vn-card-thumb-placeholder d-flex align-items-center justify-content-center h-100"
+         style="background:{{ article.category.color }}18;">
+      <i class="bi {{ article.category.icon }}" style="color:{{ article.category.color }};font-size:1.5rem;opacity:.5;"></i>
+    </div>
+    {% endif %}
+  </a>
+  <div class="flex-grow-1 min-w-0">
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <a href="{{ article.category.get_absolute_url }}"
+         class="vn-cat-pill text-decoration-none"
+         style="background:{{ article.category.color }}18;color:{{ article.category.color }};">
+        {{ article.category.name }}
+      </a>
+      {% if article.is_breaking %}
+      <span class="vn-breaking-pill">Breaking</span>
+      {% endif %}
+    </div>
+    <h3 class="vn-card-h-title mb-1">
+      <a href="{{ article.get_absolute_url }}" class="text-decoration-none stretched-link vn-link-dark">
+        {{ article.title }}
+      </a>
+    </h3>
+    <div class="d-flex align-items-center gap-2 mt-1">
+      <span class="vn-card-meta">
+        <i class="bi bi-clock me-1"></i>
+        {% if article.publish_date %}{{ article.publish_date|date:"M j" }}{% else %}{{ article.created_at|date:"M j" }}{% endif %}
+      </span>
+      <span class="vn-card-meta">
+        <i class="bi bi-eye me-1"></i>{{ article.views_count }}
+      </span>
+    </div>
+  </div>
+</article>
+
+{% elif card_style == 'mini' %}
+{# ── Mini list item ── #}
+<article class="vn-card-mini d-flex align-items-center gap-2 py-2">
+  <span class="vn-card-mini-num flex-shrink-0">{{ forloop.counter }}</span>
+  <div class="flex-grow-1 min-w-0">
+    <h4 class="vn-card-mini-title mb-0">
+      <a href="{{ article.get_absolute_url }}" class="text-decoration-none vn-link-dark">
+        {{ article.title|truncatechars:65 }}
+      </a>
+    </h4>
+    <div class="vn-card-meta mt-1">
+      <a href="{{ article.category.get_absolute_url }}"
+         style="color:{{ article.category.color }};font-size:.68rem;font-weight:600;">
+        {{ article.category.name }}
+      </a>
+      <span class="ms-2">
+        {% if article.publish_date %}{{ article.publish_date|date:"M j" }}{% else %}{{ article.created_at|date:"M j" }}{% endif %}
+      </span>
+    </div>
+  </div>
+</article>
+
+{% else %}
+{# ── Default vertical card ── #}
+<article class="vn-article-card h-100 rounded-3 overflow-hidden">
+
+  <a href="{{ article.get_absolute_url }}" class="d-block vn-card-thumb" tabindex="-1" aria-hidden="true">
+    {% if article.featured_image %}
+    <img src="{{ article.featured_image.url }}" alt="{{ article.title }}"
+         class="w-100 h-100" style="object-fit:cover;" loading="lazy" />
+    {% else %}
+    <div class="vn-card-thumb-placeholder d-flex align-items-center justify-content-center h-100"
+         style="background:{{ article.category.color }}18;">
+      <i class="bi {{ article.category.icon }}" style="font-size:2.5rem;color:{{ article.category.color }};opacity:.45;"></i>
+    </div>
+    {% endif %}
+  </a>
+
+  <div class="p-3 d-flex flex-column flex-grow-1">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <a href="{{ article.category.get_absolute_url }}"
+         class="vn-cat-pill text-decoration-none"
+         style="background:{{ article.category.color }}18;color:{{ article.category.color }};">
+        {{ article.category.name }}
+      </a>
+      {% if article.is_breaking %}
+      <span class="vn-breaking-pill">Breaking</span>
+      {% endif %}
+      {% if article.is_featured %}
+      <span class="vn-featured-pill">Featured</span>
+      {% endif %}
+    </div>
+
+    <h2 class="vn-card-title h6 fw-bold mb-2 flex-grow-0">
+      <a href="{{ article.get_absolute_url }}" class="text-decoration-none stretched-link vn-link-dark">
+        {{ article.title }}
+      </a>
+    </h2>
+
+    <p class="vn-card-excerpt mb-3 flex-grow-1">
+      {{ article.excerpt|truncatewords:18 }}
+    </p>
+
+    <div class="d-flex align-items-center justify-content-between mt-auto">
+      <div class="d-flex align-items-center gap-2">
+        {% if article.author.avatar %}
+        <img src="{{ article.author.avatar.url }}" alt="{{ article.author.username }}"
+             class="rounded-circle" style="width:22px;height:22px;object-fit:cover;" />
+        {% else %}
+        <span class="vn-card-author-avatar">
+          {{ article.author.first_name|first|upper }}{{ article.author.last_name|first|upper }}
+        </span>
+        {% endif %}
+        <a href="{% url 'news:author' article.author.username %}"
+           class="vn-card-meta text-decoration-none vn-link-muted">
+          {{ article.author.get_full_name|default:article.author.username }}
+        </a>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="vn-card-meta">
+          {% if article.publish_date %}{{ article.publish_date|date:"M j" }}{% else %}{{ article.created_at|date:"M j" }}{% endif %}
+        </span>
+        <span class="vn-card-meta">
+          <i class="bi bi-eye me-1"></i>{{ article.views_count }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+</article>
+{% endif %}

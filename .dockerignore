@@ -1,0 +1,54 @@
+# ── Version control ──────────────────────────────────────────────
+.git
+.gitignore
+.github
+
+# ── Python artefacts ─────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.tox/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── Virtual environments ──────────────────────────────────────────
+venv/
+.venv/
+env/
+
+# ── Local environment & secrets ───────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Django generated ──────────────────────────────────────────────
+staticfiles/
+media/
+*.log
+db.sqlite3
+
+# ── Editor / OS ───────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ── Docs (not needed in image) ────────────────────────────────────
+README.md
+DEPLOYMENT.md
+docs/
+
+# ── Test / CI artefacts ───────────────────────────────────────────
+.coverage
+htmlcov/
+coverage.xml

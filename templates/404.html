@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Page Not Found{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+
+{% block content %}
+<section class="vn-error-page d-flex align-items-center py-5" style="min-height:70vh;">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-6 col-md-8 text-center">
+
+        <!-- Illustration -->
+        <div class="vn-error-icon-wrap mb-4">
+          <div class="vn-error-icon mx-auto">
+            <i class="bi bi-compass"></i>
+          </div>
+        </div>
+
+        <!-- Error code -->
+        <div class="vn-error-code mb-2">404</div>
+
+        <!-- Heading -->
+        <h1 class="h2 fw-bold mb-3">Page Not Found</h1>
+
+        <!-- Description -->
+        <p class="text-muted mb-4 fs-5">
+          The page you're looking for has moved, been removed, or never existed.
+          Let's get you back on track.
+        </p>
+
+        <!-- Quick links -->
+        <div class="d-flex flex-wrap justify-content-center gap-3 mb-5">
+          <a href="{% url 'core:home' %}" class="btn btn-primary px-4">
+            <i class="bi bi-house me-2"></i>Go Home
+          </a>
+          <a href="{% url 'news:article_list' %}" class="btn btn-outline-secondary px-4">
+            <i class="bi bi-newspaper me-2"></i>Latest News
+          </a>
+          <a href="{% url 'news:search' %}" class="btn btn-outline-secondary px-4">
+            <i class="bi bi-search me-2"></i>Search
+          </a>
+        </div>
+
+        <!-- Inline search -->
+        <div class="vn-error-search">
+          <p class="text-muted small mb-3 fw-semibold text-uppercase tracking-wide">
+            Or search for what you need
+          </p>
+          <form method="get" action="{% url 'news:search' %}" class="d-flex gap-2" role="search">
+            <input type="search" name="q" class="form-control"
+                   placeholder="Search stories…" aria-label="Search articles" />
+            <button class="btn btn-primary px-3" type="submit" aria-label="Search">
+              <i class="bi bi-search"></i>
+            </button>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .vn-error-icon-wrap { }
+  .vn-error-icon {
+    width: 96px; height: 96px;
+    background: var(--vn-primary-lt, #eff6ff);
+    border: 2px solid var(--vn-border, #e2e8f0);
+    border-radius: 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.8rem; color: var(--vn-primary, #2563eb);
+  }
+  .vn-error-code {
+    font-size: clamp(5rem, 15vw, 8rem);
+    font-weight: 900;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--vn-primary, #2563eb), #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-family: var(--vn-font-sans, 'Inter', sans-serif);
+  }
+  .vn-error-search { max-width: 400px; margin: 0 auto; }
+</style>
+{% endblock %}

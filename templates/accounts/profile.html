@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="vn-page-header py-5">
+  <div class="container">
+    <h1 class="fw-bold">My Profile</h1>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+        <li class="breadcrumb-item active">Profile</li>
+      </ol>
+    </nav>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="row g-4">
+
+      <!-- Sidebar -->
+      <div class="col-lg-3">
+        <div class="vn-card p-4 rounded-4 shadow-sm text-center">
+          {% if user.avatar %}
+            <img src="{{ user.avatar.url }}" alt="{{ user.username }}"
+                 class="rounded-circle mb-3" style="width:90px;height:90px;object-fit:cover;" />
+          {% else %}
+            <div class="vn-avatar-lg rounded-circle mx-auto mb-3">
+              {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+            </div>
+          {% endif %}
+          <h5 class="fw-bold mb-0">{{ user.get_full_name|default:user.username }}</h5>
+          <span class="badge vn-role-badge vn-role-{{ user.role }} mt-2">
+            {{ user.get_role_display }}
+          </span>
+          {% if user.bio %}
+          <p class="text-muted small mt-3">{{ user.bio }}</p>
+          {% endif %}
+          <hr />
+          <a href="{% url 'accounts:profile_update' %}" class="btn btn-outline-primary btn-sm w-100">
+            <i class="bi bi-pencil me-1"></i> Edit Profile
+          </a>
+        </div>
+      </div>
+
+      <!-- Details -->
+      <div class="col-lg-9">
+        <div class="vn-card p-4 p-md-5 rounded-4 shadow-sm">
+          <h4 class="fw-bold mb-4">Account Details</h4>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="text-muted small fw-semibold text-uppercase">First Name</label>
+              <div class="fw-semibold">{{ user.first_name|default:"—" }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="text-muted small fw-semibold text-uppercase">Last Name</label>
+              <div class="fw-semibold">{{ user.last_name|default:"—" }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="text-muted small fw-semibold text-uppercase">Username</label>
+              <div class="fw-semibold">{{ user.username }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="text-muted small fw-semibold text-uppercase">Email</label>
+              <div class="fw-semibold">{{ user.email|default:"—" }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="text-muted small fw-semibold text-uppercase">Phone</label>
+              <div class="fw-semibold">{{ user.phone|default:"—" }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="text-muted small fw-semibold text-uppercase">Member Since</label>
+              <div class="fw-semibold">{{ user.date_joined|date:"F j, Y" }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+{% endblock %}

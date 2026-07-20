@@ -1,0 +1,209 @@
+{% load static news_tags %}
+
+<!-- ── Breaking news ticker ── -->
+{% get_breaking_articles 6 as breaking_ticker %}
+{% if breaking_ticker %}
+<div class="vn-ticker" id="breaking-ticker" role="marquee" aria-label="Breaking news">
+  <span class="vn-ticker-label">
+    <i class="bi bi-lightning-charge-fill me-1"></i>BREAKING
+  </span>
+  <div class="vn-ticker-track">
+    <div class="vn-ticker-inner">
+      {% for art in breaking_ticker %}
+      <a href="{{ art.get_absolute_url }}" class="vn-ticker-item">
+        {{ art.title }}
+      </a>
+      <span class="vn-ticker-sep" aria-hidden="true">·</span>
+      {% endfor %}
+      {# duplicate for seamless loop #}
+      {% for art in breaking_ticker %}
+      <a href="{{ art.get_absolute_url }}" class="vn-ticker-item">
+        {{ art.title }}
+      </a>
+      <span class="vn-ticker-sep" aria-hidden="true">·</span>
+      {% endfor %}
+    </div>
+  </div>
+  <button class="vn-ticker-close" id="ticker-close" aria-label="Close breaking news ticker">
+    <i class="bi bi-x"></i>
+  </button>
+</div>
+{% endif %}
+
+<!-- ── Category topbar ── -->
+<div class="vn-topbar d-none d-lg-block">
+  <div class="container d-flex align-items-center justify-content-between">
+    <div class="d-flex gap-1">
+      {% get_categories as nav_cats %}
+      {% for cat in nav_cats|slice:":7" %}
+      <a href="{{ cat.get_absolute_url }}" class="vn-topbar-link">
+        <i class="bi {{ cat.icon }} me-1" style="color:{{ cat.color }};"></i>
+        {{ cat.name }}
+      </a>
+      {% endfor %}
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <span class="text-muted small" style="font-size:.72rem;">{% now "l, F j, Y" %}</span>
+      <!-- Dark mode toggle -->
+      <button class="vn-theme-btn" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+        <i class="bi bi-moon-fill" id="theme-icon"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Main navbar ── -->
+<nav class="navbar navbar-expand-lg navbar-dark vn-navbar sticky-top" aria-label="Main navigation" id="main-navbar">
+  <div class="container">
+
+    <!-- Brand -->
+    <a class="navbar-brand vn-brand" href="{% url 'core:home' %}">
+      <span class="vn-brand-verse">Verse</span><span class="vn-brand-news">News</span>
+    </a>
+
+    <!-- Mobile controls -->
+    <div class="d-flex d-lg-none align-items-center gap-2">
+      <button class="vn-theme-btn" id="theme-toggle-mobile" aria-label="Toggle dark mode">
+        <i class="bi bi-moon-fill"></i>
+      </button>
+      <button class="navbar-toggler border-0 p-1" type="button"
+              data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+              aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+    </div>
+
+    <!-- Nav links -->
+    <div class="collapse navbar-collapse" id="mainNavbar">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-lg-center">
+        <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}"
+             href="{% url 'core:home' %}">Home</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.url_name == 'article_list' %}active{% endif %}"
+             href="{% url 'news:article_list' %}">News</a>
+        </li>
+
+        <!-- Categories mega dropdown -->
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button"
+             data-bs-toggle="dropdown" aria-expanded="false">Categories</a>
+          <div class="dropdown-menu vn-mega-menu shadow-lg p-3" aria-label="Categories">
+            <div class="row g-2" style="min-width:420px;">
+              {% get_categories as mega_cats %}
+              {% for cat in mega_cats %}
+              <div class="col-6">
+                <a href="{{ cat.get_absolute_url }}" class="vn-mega-item d-flex align-items-center gap-2 p-2 rounded-2 text-decoration-none">
+                  <span class="vn-mega-icon" style="background:{{ cat.color }}18;color:{{ cat.color }};">
+                    <i class="bi {{ cat.icon }}"></i>
+                  </span>
+                  <div>
+                    <div class="small fw-semibold text-dark">{{ cat.name }}</div>
+                    <div style="font-size:.68rem;color:#94a3b8;">{{ cat.pub_count }} articles</div>
+                  </div>
+                </a>
+              </div>
+              {% empty %}
+              <div class="col-12 text-muted small p-2">No categories yet.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.url_name == 'about' %}active{% endif %}"
+             href="{% url 'core:about' %}">About</a>
+        </li>
+      </ul>
+
+      <!-- Search bar -->
+      <form class="vn-nav-search d-flex me-3" method="get" action="{% url 'news:search' %}" role="search">
+        <div class="input-group input-group-sm">
+          <input class="form-control vn-nav-search-input" type="search" name="q"
+                 placeholder="Search stories…"
+                 value="{{ request.GET.q|default:'' }}"
+                 aria-label="Search articles" />
+          <button class="btn vn-nav-search-btn" type="submit" aria-label="Submit search">
+            <i class="bi bi-search"></i>
+          </button>
+        </div>
+      </form>
+
+      <!-- Right side auth -->
+      <ul class="navbar-nav mb-2 mb-lg-0 align-items-lg-center">
+        {% if user.is_authenticated %}
+          <li class="nav-item me-2 d-none d-lg-flex align-items-center">
+            <span class="badge vn-role-badge vn-role-{{ user.role }}">
+              {{ user.get_role_display }}
+            </span>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2"
+               href="#" id="userDropdown" role="button"
+               data-bs-toggle="dropdown" aria-expanded="false">
+              {% if user.avatar %}
+                <img src="{{ user.avatar.url }}" alt="{{ user.username }}"
+                     class="rounded-circle vn-avatar-sm" />
+              {% else %}
+                <span class="vn-avatar-placeholder rounded-circle">
+                  {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+                </span>
+              {% endif %}
+              <span class="d-none d-lg-inline">{{ user.first_name|default:user.username }}</span>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userDropdown">
+              <li><h6 class="dropdown-header">{{ user.get_full_name|default:user.username }}</h6></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">
+                <i class="bi bi-person me-2"></i>My Profile</a></li>
+              {% if user.can_write %}
+              <li><a class="dropdown-item" href="{% url 'news:dashboard' %}">
+                <i class="bi bi-pencil-square me-2"></i>Newsroom</a></li>
+              {% endif %}
+              {% if user.can_publish %}
+              <li>
+                <a class="dropdown-item d-flex align-items-center justify-content-between"
+                   href="{% url 'news:review_queue' %}">
+                  <span><i class="bi bi-inbox me-2"></i>Review Queue</span>
+                  {% pending_review_count as prc %}
+                  {% if prc %}<span class="badge bg-warning text-dark rounded-pill">{{ prc }}</span>{% endif %}
+                </a>
+              </li>
+              {% endif %}
+              <li>
+                <a class="dropdown-item d-flex align-items-center justify-content-between"
+                   href="{% url 'news:notifications' %}">
+                  <span><i class="bi bi-bell me-2"></i>Notifications</span>
+                  {% unread_notifications as unc %}
+                  {% if unc %}<span class="badge bg-primary rounded-pill">{{ unc }}</span>{% endif %}
+                </a>
+              </li>
+              {% if user.is_staff %}
+              <li><a class="dropdown-item" href="{% url 'admin:index' %}">
+                <i class="bi bi-gear me-2"></i>Admin Panel</a></li>
+              {% endif %}
+              <li><hr class="dropdown-divider" /></li>
+              <li>
+                <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item text-danger">
+                    <i class="bi bi-box-arrow-right me-2"></i>Sign Out
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </li>
+        {% else %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'accounts:login' %}">Sign In</a>
+          </li>
+          <li class="nav-item ms-lg-2">
+            <a class="btn btn-primary btn-sm px-3" href="{% url 'accounts:register' %}">
+              Get Started
+            </a>
+          </li>
+        {% endif %}
+      </ul>
+    </div><!-- /.navbar-collapse -->
+  </div><!-- /.container -->
+</nav>

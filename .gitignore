@@ -1,0 +1,55 @@
+# ── Python ────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.tox/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# ── Virtual environments ──────────────────────────────────────────
+venv/
+.venv/
+env/
+.env_local/
+
+# ── Django generated ──────────────────────────────────────────────
+*.log
+db.sqlite3
+media/
+staticfiles/
+
+# ── Environment & secrets – NEVER commit these ────────────────────
+.env
+.env.prod
+.env.staging
+.env.local
+# .env.example is committed intentionally (no real secrets)
+
+# ── Docker ────────────────────────────────────────────────────────
+# .dockerignore is committed intentionally
+
+# ── IDE / editors ─────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# ── OS ────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Certbot / SSL (generated on server, never in repo) ────────────
+nginx/certbot/

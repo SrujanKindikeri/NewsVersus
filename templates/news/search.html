@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+{% load news_tags %}
+
+{% block title %}{% if query %}Search: "{{ query }}"{% else %}Search{% endif %} – Verse News{% endblock %}
+{% block meta_description %}Search Verse News for articles about {{ query|default:"any topic" }}.{% endblock %}
+
+{% block content %}
+
+<!-- Search header -->
+<section class="vn-search-header py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <h1 class="fw-bold text-center mb-4">
+          <i class="bi bi-search me-2 text-primary"></i>Search
+        </h1>
+
+        <!-- Main search form -->
+        <form method="get" action="{% url 'news:search' %}" role="search" class="vn-search-form">
+          <div class="vn-search-input-group">
+            <i class="bi bi-search vn-search-icon"></i>
+            <input type="search" name="q" value="{{ query }}"
+                   class="vn-search-input"
+                   placeholder="Search stories, topics, reporters…"
+                   autofocus aria-label="Search articles" />
+            <button class="vn-search-submit btn btn-primary" type="submit">
+              Search
+            </button>
+          </div>
+
+          <!-- Category filter -->
+          <div class="d-flex flex-wrap gap-2 mt-3 justify-content-center">
+            <a href="{% url 'news:search' %}{% if query %}?q={{ query }}{% endif %}"
+               class="vn-search-filter-pill {% if not cat_filter %}active{% endif %}">
+              All Categories
+            </a>
+            {% for cat in categories %}
+            <a href="?{% if query %}q={{ query }}&{% endif %}category={{ cat.id }}"
+               class="vn-search-filter-pill {% if cat_filter and cat_filter.id == cat.id %}active{% endif %}"
+               style="{% if cat_filter and cat_filter.id == cat.id %}border-color:{{ cat.color }};background:{{ cat.color }}18;color:{{ cat.color }};{% endif %}">
+              <i class="bi {{ cat.icon }} me-1" style="color:{{ cat.color }};"></i>
+              {{ cat.name }}
+            </a>
+            {% endfor %}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Results -->
+<section class="py-5">
+  <div class="container">
+
+    {% if query or cat_filter %}
+    <!-- Results count header -->
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+      <div>
+        {% if result_count is not None %}
+        <h2 class="h4 fw-bold mb-0">
+          {% if result_count == 0 %}
+          No results
+          {% elif result_count == 1 %}
+          1 result
+          {% else %}
+          {{ result_count }} results
+          {% endif %}
+          {% if query %}for "<span class="text-primary">{{ query }}</span>"{% endif %}
+          {% if cat_filter %}in <span class="text-primary">{{ cat_filter.name }}</span>{% endif %}
+        </h2>
+        {% endif %}
+      </div>
+      {% if query or cat_filter %}
+      <a href="{% url 'news:search' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-x me-1"></i>Clear search
+      </a>
+      {% endif %}
+    </div>
+
+    {% if page_obj.object_list %}
+
+    <div class="row g-5">
+      <div class="col-lg-8">
+        <div class="vn-list-card">
+          {% for article in page_obj %}
+          <div class="px-4 py-4 {% if not forloop.last %}border-bottom{% endif %}">
+            <div class="row g-3 align-items-start">
+              {% if article.featured_image %}
+              <div class="col-md-3">
+                <a href="{{ article.get_absolute_url }}" class="d-block rounded-2 overflow-hidden"
+                   style="height:100px;">
+                  <img src="{{ article.featured_image.url }}" alt="{{ article.title }}"
+                       class="w-100 h-100" style="object-fit:cover;" loading="lazy" />
+                </a>
+              </div>
+              {% endif %}
+              <div class="{% if article.featured_image %}col-md-9{% else %}col-12{% endif %}">
+                <div class="d-flex gap-2 mb-2">
+                  <a href="{{ article.category.get_absolute_url }}"
+                     class="vn-cat-pill text-decoration-none"
+                     style="background:{{ article.category.color }}18;color:{{ article.category.color }};">
+                    {{ article.category.name }}
+                  </a>
+                  {% if article.is_breaking %}
+                  <span class="vn-breaking-pill">Breaking</span>
+                  {% endif %}
+                </div>
+                <h3 class="h5 fw-bold mb-2">
+                  <a href="{{ article.get_absolute_url }}" class="text-decoration-none vn-link-dark">
+                    {{ article.title }}
+                  </a>
+                </h3>
+                <p class="text-muted small mb-2">{{ article.excerpt|truncatewords:25 }}</p>
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                  <a href="{% url 'news:author' article.author.username %}"
+                     class="vn-card-meta text-decoration-none vn-link-muted fw-semibold">
+                    {{ article.author.get_full_name|default:article.author.username }}
+                  </a>
+                  <span class="vn-card-meta">
+                    <i class="bi bi-clock me-1"></i>
+                    {% if article.publish_date %}{{ article.publish_date|date:"M j, Y" }}{% endif %}
+                  </span>
+                  <span class="vn-card-meta">
+                    <i class="bi bi-eye me-1"></i>{{ article.views_count }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <nav class="mt-5" aria-label="Search results pagination">
+          <ul class="pagination justify-content-center gap-1">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+              <a class="page-link rounded-2" href="?{% if query %}q={{ query }}&{% endif %}{% if cat_filter %}category={{ cat_filter.id }}&{% endif %}page={{ page_obj.previous_page_number }}">
+                <i class="bi bi-chevron-left"></i>
+              </a>
+            </li>
+            {% endif %}
+            {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <li class="page-item active"><span class="page-link rounded-2">{{ num }}</span></li>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <li class="page-item">
+              <a class="page-link rounded-2" href="?{% if query %}q={{ query }}&{% endif %}{% if cat_filter %}category={{ cat_filter.id }}&{% endif %}page={{ num }}">{{ num }}</a>
+            </li>
+            {% endif %}
+            {% endfor %}
+            {% if page_obj.has_next %}
+            <li class="page-item">
+              <a class="page-link rounded-2" href="?{% if query %}q={{ query }}&{% endif %}{% if cat_filter %}category={{ cat_filter.id }}&{% endif %}page={{ page_obj.next_page_number }}">
+                <i class="bi bi-chevron-right"></i>
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+        </nav>
+        {% endif %}
+      </div>
+
+      <!-- Sidebar -->
+      <div class="col-lg-4">
+        <div class="sticky-top" style="top:80px;">
+          {% include 'news/partials/sidebar.html' with categories=categories %}
+        </div>
+      </div>
+    </div>
+
+    {% else %}
+    <!-- No results state -->
+    <div class="row justify-content-center">
+      <div class="col-lg-6 text-center py-5">
+        <div class="vn-empty-icon mb-4">
+          <i class="bi bi-search"></i>
+        </div>
+        <h3 class="fw-bold">No results found</h3>
+        <p class="text-muted mb-4">
+          We couldn't find any articles matching
+          {% if query %}"<strong>{{ query }}</strong>"{% endif %}
+          {% if cat_filter %}in <strong>{{ cat_filter.name }}</strong>{% endif %}.
+        </p>
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+          <a href="{% url 'news:search' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-2"></i>Clear search
+          </a>
+          <a href="{% url 'news:article_list' %}" class="btn btn-primary">
+            Browse all news
+          </a>
+        </div>
+        <div class="mt-4 pt-4 border-top text-start">
+          <h6 class="fw-semibold mb-3 text-muted text-uppercase" style="font-size:.72rem;letter-spacing:.1em;">
+            Browse by Category
+          </h6>
+          <div class="d-flex flex-wrap gap-2">
+            {% for cat in categories %}
+            <a href="?category={{ cat.id }}"
+               class="vn-cat-pill text-decoration-none"
+               style="background:{{ cat.color }}18;color:{{ cat.color }};">
+              <i class="bi {{ cat.icon }} me-1"></i>{{ cat.name }}
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Empty state — no query yet -->
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="text-center py-4 mb-5">
+          <p class="text-muted">Type something above to search thousands of articles.</p>
+        </div>
+
+        <!-- Trending topics -->
+        {% get_trending_articles 6 as trending_search %}
+        {% if trending_search %}
+        <h3 class="vn-section-heading mb-4">
+          <span class="vn-section-accent vn-accent-fire"></span>
+          <i class="bi bi-fire me-2 text-danger"></i>Trending Now
+        </h3>
+        <div class="row g-4 mb-5">
+          {% for article in trending_search %}
+          <div class="col-sm-6 col-lg-4">
+            {% include 'news/partials/article_card.html' with article=article %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Popular tags -->
+        {% get_popular_tags 20 as search_tags %}
+        {% if search_tags %}
+        <h3 class="vn-section-heading mb-3">
+          <span class="vn-section-accent"></span>Popular Topics
+        </h3>
+        <div class="d-flex flex-wrap gap-2 mb-5">
+          {% for tag in search_tags %}
+          <a href="{% url 'news:search' %}?q={{ tag.name }}"
+             class="vn-tag-pill text-decoration-none">
+            #{{ tag.name }}
+            <span class="ms-1 opacity-60" style="font-size:.7em;">{{ tag.article_count }}</span>
+          </a>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</section>
+
+{% endblock %}

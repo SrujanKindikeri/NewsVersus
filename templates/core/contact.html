@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+<!-- Page Header -->
+<section class="vn-page-header py-5">
+  <div class="container">
+    <div class="row justify-content-center text-center">
+      <div class="col-lg-7">
+        <h1 class="fw-bold">Get in Touch</h1>
+        <p class="lead text-muted mt-3">
+          Questions, tips, feedback, or partnership inquiries — we'd love to hear from you.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Contact Content -->
+<section class="py-5">
+  <div class="container">
+    <div class="row g-5">
+
+      <!-- Contact Info -->
+      <div class="col-lg-4">
+        <h4 class="fw-bold mb-4">Contact Information</h4>
+        <div class="vn-contact-info">
+          <div class="d-flex gap-3 mb-4">
+            <div class="vn-contact-icon">
+              <i class="bi bi-envelope-fill text-primary"></i>
+            </div>
+            <div>
+              <div class="fw-semibold">Email Us</div>
+              <a href="mailto:hello@versenews.com" class="text-muted text-decoration-none">
+                hello@versenews.com
+              </a>
+            </div>
+          </div>
+          <div class="d-flex gap-3 mb-4">
+            <div class="vn-contact-icon">
+              <i class="bi bi-telephone-fill text-primary"></i>
+            </div>
+            <div>
+              <div class="fw-semibold">Call Us</div>
+              <a href="tel:+15550001234" class="text-muted text-decoration-none">
+                +1 (555) 000-1234
+              </a>
+            </div>
+          </div>
+          <div class="d-flex gap-3 mb-4">
+            <div class="vn-contact-icon">
+              <i class="bi bi-geo-alt-fill text-primary"></i>
+            </div>
+            <div>
+              <div class="fw-semibold">Newsroom</div>
+              <p class="text-muted mb-0">
+                123 Press Row<br />
+                New York, NY 10001
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-4 border-top">
+          <h6 class="fw-semibold mb-3">Have a News Tip?</h6>
+          <p class="text-muted small">
+            Source tips are handled securely. You can contact our editors directly
+            via encrypted email at <strong>tips@versenews.com</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Contact Form -->
+      <div class="col-lg-8">
+        <div class="vn-card p-4 p-md-5 rounded-4 shadow-sm">
+          <h4 class="fw-bold mb-4">Send a Message</h4>
+          {% crispy form %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,593 @@
+{% extends 'news/dashboard/base_dashboard.html' %}
+{% load news_tags %}
+
+{% block extra_css %}
+<style>
+/* ── Analytics-specific overrides ─────────────────────────── */
+.vn-analytics-kpi {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.4rem 1.6rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  transition: transform .15s, box-shadow .15s;
+}
+.vn-analytics-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0,0,0,.08);
+}
+.vn-kpi-icon {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+.vn-kpi-icon--blue   { background: #dbeafe; color: #1d4ed8; }
+.vn-kpi-icon--green  { background: #d1fae5; color: #059669; }
+.vn-kpi-icon--amber  { background: #fef3c7; color: #d97706; }
+.vn-kpi-icon--purple { background: #ede9fe; color: #7c3aed; }
+
+.vn-kpi-num {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #0f172a;
+  font-family: var(--vn-font-sans, 'Inter', sans-serif);
+}
+.vn-kpi-label {
+  font-size: .78rem;
+  color: #64748b;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-top: .2rem;
+}
+.vn-kpi-change {
+  font-size: .78rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+.vn-kpi-change--up   { background: #d1fae5; color: #065f46; }
+.vn-kpi-change--down { background: #fee2e2; color: #991b1b; }
+.vn-kpi-change--flat { background: #f1f5f9; color: #475569; }
+
+.vn-chart-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+.vn-chart-card h6 {
+  font-size: .78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #94a3b8;
+  margin-bottom: 1.2rem;
+}
+
+/* Article rank table */
+.vn-rank-table th {
+  background: #f8fafc;
+  font-size: .68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: #94a3b8;
+  padding: .65rem 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+.vn-rank-table td {
+  font-size: .875rem;
+  vertical-align: middle;
+  border-color: #f1f5f9;
+  padding: .65rem 1rem;
+}
+.vn-rank-num {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  display: inline-flex;
+  align-items: center; justify-content: center;
+  font-size: .75rem;
+  font-weight: 700;
+  color: #475569;
+}
+.vn-rank-num--gold   { background: #fef9c3; color: #854d0e; }
+.vn-rank-num--silver { background: #f1f5f9; color: #475569; }
+.vn-rank-num--bronze { background: #fef3c7; color: #92400e; }
+
+/* View bar */
+.vn-view-bar-track {
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.vn-view-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #60a5fa);
+  border-radius: 99px;
+}
+
+/* Trending category row */
+.vn-cat-row {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  padding: .65rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+.vn-cat-row:last-child { border-bottom: none; }
+.vn-cat-swatch {
+  width: 10px; height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+/* Author row */
+.vn-author-row {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .6rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+.vn-author-row:last-child { border-bottom: none; }
+.vn-author-initials {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: var(--vn-primary, #2563eb);
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Status breakdown donut wrapper */
+.vn-status-legend { font-size: .8rem; }
+.vn-status-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 5px;
+}
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+
+<!-- ── Page header ── -->
+<div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-5">
+  <div>
+    <p class="text-muted small mb-1 text-uppercase fw-semibold tracking-wide">
+      Newsroom
+    </p>
+    <h1 class="h2 fw-bold mb-0">Analytics Dashboard</h1>
+  </div>
+  <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 fs-6">
+    <i class="bi bi-bar-chart-line me-1"></i>Live Data
+  </span>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     KPI HEADLINE TILES
+══════════════════════════════════════════════════════════ -->
+<div class="row g-3 mb-4">
+
+  <!-- Total Published -->
+  <div class="col-6 col-xl-3">
+    <div class="vn-analytics-kpi d-flex align-items-center gap-3 h-100">
+      <div class="vn-kpi-icon vn-kpi-icon--blue">
+        <i class="bi bi-newspaper"></i>
+      </div>
+      <div>
+        <div class="vn-kpi-num">{{ total_published|default:0 }}</div>
+        <div class="vn-kpi-label">Published Articles</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Total Views -->
+  <div class="col-6 col-xl-3">
+    <div class="vn-analytics-kpi d-flex align-items-center gap-3 h-100">
+      <div class="vn-kpi-icon vn-kpi-icon--green">
+        <i class="bi bi-eye"></i>
+      </div>
+      <div>
+        <div class="vn-kpi-num">{{ total_views|default:0 }}</div>
+        <div class="vn-kpi-label">Total Views</div>
+        {% if views_change_pct is not None %}
+        <span class="vn-kpi-change {% if views_change_pct > 0 %}vn-kpi-change--up{% elif views_change_pct < 0 %}vn-kpi-change--down{% else %}vn-kpi-change--flat{% endif %} mt-1 d-inline-block">
+          {% if views_change_pct > 0 %}<i class="bi bi-arrow-up-short"></i>{% elif views_change_pct < 0 %}<i class="bi bi-arrow-down-short"></i>{% else %}<i class="bi bi-dash"></i>{% endif %}
+          {{ views_change_pct|floatformat:1 }}% vs last week
+        </span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Authors -->
+  <div class="col-6 col-xl-3">
+    <div class="vn-analytics-kpi d-flex align-items-center gap-3 h-100">
+      <div class="vn-kpi-icon vn-kpi-icon--purple">
+        <i class="bi bi-people"></i>
+      </div>
+      <div>
+        <div class="vn-kpi-num">{{ total_authors|default:0 }}</div>
+        <div class="vn-kpi-label">Active Authors</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Views This Week -->
+  <div class="col-6 col-xl-3">
+    <div class="vn-analytics-kpi d-flex align-items-center gap-3 h-100">
+      <div class="vn-kpi-icon vn-kpi-icon--amber">
+        <i class="bi bi-graph-up-arrow"></i>
+      </div>
+      <div>
+        <div class="vn-kpi-num">{{ views_this_week|default:0 }}</div>
+        <div class="vn-kpi-label">Views This Week</div>
+        <div class="text-muted small mt-1">{{ pub_this_week }} published this week</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     DAILY VIEWS CHART  +  PUBLISHING ACTIVITY
+══════════════════════════════════════════════════════════ -->
+<div class="row g-4 mb-4">
+
+  <!-- Daily views chart (30-day) -->
+  <div class="col-lg-8">
+    <div class="vn-chart-card h-100">
+      <h6><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Daily Views – Last 30 Days</h6>
+      <canvas id="dailyViewsChart" height="100"></canvas>
+    </div>
+  </div>
+
+  <!-- Publishing activity chart -->
+  <div class="col-lg-4">
+    <div class="vn-chart-card h-100">
+      <h6><i class="bi bi-calendar3 me-2 text-success"></i>Publishing Activity – 30 Days</h6>
+      <canvas id="pubActivityChart" height="220"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TOP ARTICLES  +  TRENDING CATEGORIES
+══════════════════════════════════════════════════════════ -->
+<div class="row g-4 mb-4">
+
+  <!-- Most viewed articles -->
+  <div class="col-lg-8">
+    <div class="vn-chart-card">
+      <h6><i class="bi bi-trophy-fill me-2 text-warning"></i>Most Viewed Articles (All-Time)</h6>
+      {% if top_articles %}
+      <div class="table-responsive">
+        <table class="table vn-rank-table mb-0">
+          <thead>
+            <tr>
+              <th style="width:40px;">#</th>
+              <th>Article</th>
+              <th>Category</th>
+              <th class="text-end">Views</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for article in top_articles %}
+            {% with forloop.counter as rank %}
+            <tr>
+              <td>
+                <span class="vn-rank-num {% if rank == 1 %}vn-rank-num--gold{% elif rank == 2 %}vn-rank-num--silver{% elif rank == 3 %}vn-rank-num--bronze{% endif %}">
+                  {{ rank }}
+                </span>
+              </td>
+              <td style="max-width:280px;">
+                <a href="{{ article.get_absolute_url }}" target="_blank"
+                   class="fw-semibold text-decoration-none text-dark text-truncate d-block">
+                  {{ article.title|truncatechars:60 }}
+                </a>
+                <div class="text-muted small">
+                  {{ article.author.get_full_name|default:article.author.username }}
+                  · {{ article.publish_date|date:"M j, Y" }}
+                </div>
+                <!-- View bar -->
+                {% with max_views=top_articles.0.views_count %}
+                {% if max_views > 0 %}
+                <div class="vn-view-bar-track mt-1">
+                  <div class="vn-view-bar-fill"
+                       style="width:{% widthratio article.views_count max_views 100 %}%"></div>
+                </div>
+                {% endif %}
+                {% endwith %}
+              </td>
+              <td>
+                <span class="badge rounded-pill"
+                      style="background:{{ article.category.color }};">
+                  {{ article.category.name }}
+                </span>
+              </td>
+              <td class="text-end fw-bold text-primary">
+                {{ article.views_count }}
+              </td>
+            </tr>
+            {% endwith %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-center py-4 text-muted">
+        <i class="bi bi-bar-chart" style="font-size:2rem;opacity:.3;"></i>
+        <p class="mt-2 mb-0">No view data yet.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Trending categories + article status breakdown -->
+  <div class="col-lg-4 d-flex flex-column gap-4">
+
+    <!-- Trending categories (last 7 days) -->
+    <div class="vn-chart-card flex-grow-1">
+      <h6><i class="bi bi-fire me-2 text-danger"></i>Trending Categories – Last 7 Days</h6>
+      {% if trending_cats %}
+      {% for cat in trending_cats %}
+      <div class="vn-cat-row">
+        <span class="vn-cat-swatch" style="background:{{ cat.article__category__color }};"></span>
+        <div class="flex-grow-1 min-w-0">
+          <div class="fw-semibold small text-truncate">
+            <i class="bi {{ cat.article__category__icon }} me-1 opacity-75"></i>
+            {{ cat.article__category__name }}
+          </div>
+          {% with max_cat=trending_cats.0.total_views %}
+          {% if max_cat > 0 %}
+          <div class="vn-view-bar-track mt-1">
+            <div class="vn-view-bar-fill"
+                 style="width:{% widthratio cat.total_views max_cat 100 %}%;background:{{ cat.article__category__color }};"></div>
+          </div>
+          {% endif %}
+          {% endwith %}
+        </div>
+        <span class="fw-bold small text-nowrap">{{ cat.total_views }} views</span>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="text-center py-4 text-muted">
+        <i class="bi bi-tag" style="font-size:2rem;opacity:.3;"></i>
+        <p class="mt-2 mb-0">No trending data yet.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Article status breakdown -->
+    <div class="vn-chart-card">
+      <h6><i class="bi bi-pie-chart-fill me-2 text-secondary"></i>Article Status Breakdown</h6>
+      <canvas id="statusChart" height="160"></canvas>
+      <div class="mt-3 vn-status-legend">
+        {% for item in status_breakdown %}
+        <div class="d-flex justify-content-between align-items-center py-1">
+          <span>
+            <span class="vn-status-dot vn-status-{{ item.value }}"
+                  style="background:{% if item.value == 'draft' %}#94a3b8{% elif item.value == 'pending_review' %}#f59e0b{% elif item.value == 'approved' %}#10b981{% elif item.value == 'published' %}#2563eb{% elif item.value == 'rejected' %}#ef4444{% else %}#6b7280{% endif %};"></span>
+            {{ item.label }}
+          </span>
+          <span class="fw-semibold">{{ item.count }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TOP AUTHORS
+══════════════════════════════════════════════════════════ -->
+<div class="row g-4 mb-4">
+  <div class="col-12">
+    <div class="vn-chart-card">
+      <h6><i class="bi bi-person-badge-fill me-2 text-primary"></i>Top Authors by Total Views</h6>
+      {% if top_authors %}
+      <div class="row g-0">
+        {% for author in top_authors %}
+        <div class="col-12 col-md-6">
+          <div class="vn-author-row">
+            <div class="vn-author-initials">
+              {{ author.author__first_name|first|upper }}{{ author.author__last_name|first|upper|default:author.author__username|first|upper }}
+            </div>
+            <div class="flex-grow-1 min-w-0">
+              <div class="fw-semibold small text-truncate">
+                {% if author.author__first_name %}
+                  {{ author.author__first_name }} {{ author.author__last_name }}
+                {% else %}
+                  {{ author.author__username }}
+                {% endif %}
+              </div>
+              <div class="text-muted" style="font-size:.74rem;">
+                {{ author.article_count }} article{{ author.article_count|pluralize }}
+              </div>
+            </div>
+            <span class="fw-bold small text-primary text-nowrap">
+              <i class="bi bi-eye me-1 opacity-75"></i>{{ author.total_views|default:0 }}
+            </span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-4 text-muted">
+        <i class="bi bi-people" style="font-size:2rem;opacity:.3;"></i>
+        <p class="mt-2 mb-0">No author data yet.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js from CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ── Shared defaults ────────────────────────────────────
+  Chart.defaults.font.family = "'Inter', 'Helvetica Neue', Arial, sans-serif";
+  Chart.defaults.font.size   = 12;
+  Chart.defaults.color       = '#64748b';
+
+  // ── Data from Django ───────────────────────────────────
+  var chartLabels = {{ chart_labels|safe }};
+  var chartValues = {{ chart_values|safe }};
+  var pubLabels   = {{ pub_labels|safe }};
+  var pubValues   = {{ pub_values|safe }};
+
+  var statusLabels = [{% for item in status_breakdown %}"{{ item.label }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+  var statusData   = [{% for item in status_breakdown %}{{ item.count }}{% if not forloop.last %},{% endif %}{% endfor %}];
+  var statusColors = [
+    '#94a3b8', // draft
+    '#f59e0b', // pending
+    '#10b981', // approved
+    '#2563eb', // published
+    '#ef4444', // rejected
+    '#6b7280', // archived
+  ];
+
+  // ── 1. Daily Views Chart ───────────────────────────────
+  var ctx1 = document.getElementById('dailyViewsChart');
+  if (ctx1) {
+    new Chart(ctx1, {
+      type: 'bar',
+      data: {
+        labels: chartLabels,
+        datasets: [{
+          label: 'Daily Views',
+          data: chartValues,
+          backgroundColor: 'rgba(37,99,235,.15)',
+          borderColor: 'rgba(37,99,235,.8)',
+          borderWidth: 1.5,
+          borderRadius: 4,
+          borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: function(items) { return items[0].label; },
+              label: function(item) { return ' ' + item.raw + ' views'; }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: {
+              maxTicksLimit: 10,
+              maxRotation: 0,
+            }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: 'rgba(0,0,0,.05)' },
+            ticks: { precision: 0 }
+          }
+        }
+      }
+    });
+  }
+
+  // ── 2. Publishing Activity Chart ──────────────────────
+  var ctx2 = document.getElementById('pubActivityChart');
+  if (ctx2) {
+    new Chart(ctx2, {
+      type: 'line',
+      data: {
+        labels: pubLabels,
+        datasets: [{
+          label: 'Articles Published',
+          data: pubValues,
+          borderColor: '#10b981',
+          backgroundColor: 'rgba(16,185,129,.1)',
+          borderWidth: 2,
+          pointRadius: 3,
+          pointBackgroundColor: '#10b981',
+          tension: 0.3,
+          fill: true,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { maxTicksLimit: 6, maxRotation: 0 }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: 'rgba(0,0,0,.05)' },
+            ticks: { precision: 0 }
+          }
+        }
+      }
+    });
+  }
+
+  // ── 3. Status Doughnut Chart ──────────────────────────
+  var ctx3 = document.getElementById('statusChart');
+  if (ctx3) {
+    new Chart(ctx3, {
+      type: 'doughnut',
+      data: {
+        labels: statusLabels,
+        datasets: [{
+          data: statusData,
+          backgroundColor: statusColors.slice(0, statusData.length),
+          borderWidth: 2,
+          borderColor: '#fff',
+          hoverOffset: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        cutout: '65%',
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(item) {
+                var total = item.dataset.data.reduce(function(a, b) { return a + b; }, 0);
+                var pct   = total > 0 ? Math.round(item.raw / total * 100) : 0;
+                return ' ' + item.label + ': ' + item.raw + ' (' + pct + '%)';
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+})();
+</script>
+{% endblock %}

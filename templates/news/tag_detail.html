@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% load news_tags %}
+
+{% block title %}#{{ tag.name }} – Verse News{% endblock %}
+{% block meta_description %}Browse articles tagged #{{ tag.name }} on Verse News.{% endblock %}
+
+{% block content %}
+
+<!-- Tag header -->
+<section class="vn-tag-header py-5">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-2">
+      <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+        <li class="breadcrumb-item active">#{{ tag.name }}</li>
+      </ol>
+    </nav>
+    <div class="d-flex align-items-center gap-3 mt-2">
+      <span class="vn-tag-hero-icon">
+        <i class="bi bi-hash"></i>
+      </span>
+      <div>
+        <h1 class="fw-bold mb-0">#{{ tag.name }}</h1>
+        <p class="text-muted small mb-0">{{ page_obj.paginator.count }} article{{ page_obj.paginator.count|pluralize }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Articles -->
+<section class="py-5">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-8">
+        {% if page_obj.object_list %}
+        <div class="row g-4">
+          {% for article in page_obj %}
+          <div class="col-sm-6">
+            {% include 'news/partials/article_card.html' with article=article %}
+          </div>
+          {% endfor %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <nav class="mt-5" aria-label="Tag pagination">
+          <ul class="pagination justify-content-center gap-1">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+              <a class="page-link rounded-2" href="?page={{ page_obj.previous_page_number }}">
+                <i class="bi bi-chevron-left"></i>
+              </a>
+            </li>
+            {% endif %}
+            <li class="page-item disabled">
+              <span class="page-link rounded-2">
+                {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+              </span>
+            </li>
+            {% if page_obj.has_next %}
+            <li class="page-item">
+              <a class="page-link rounded-2" href="?page={{ page_obj.next_page_number }}">
+                <i class="bi bi-chevron-right"></i>
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5">
+          <span class="vn-tag-hero-icon d-inline-flex mb-3" style="font-size:3rem;">
+            <i class="bi bi-hash"></i>
+          </span>
+          <p class="text-muted fw-semibold">No articles with this tag yet.</p>
+          <a href="{% url 'news:article_list' %}" class="btn btn-outline-primary mt-2">Browse all news</a>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Sidebar -->
+      <div class="col-lg-4">
+        <div class="sticky-top" style="top:80px;">
+          {% get_categories as tag_cats %}
+          {% include 'news/partials/sidebar.html' with categories=tag_cats %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

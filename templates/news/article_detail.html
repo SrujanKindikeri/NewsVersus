@@ -1,0 +1,401 @@
+{% extends 'base.html' %}
+{% load static news_tags %}
+
+{# ── Primary SEO ──────────────────────────────────────────────── #}
+{% block title %}{{ article.title }}{% endblock %}
+{% block meta_description %}{{ article.excerpt|truncatechars:155 }}{% endblock %}
+{% block meta_robots %}{% if article.is_published %}index, follow{% else %}noindex, nofollow{% endif %}{% endblock %}
+
+{# ── Canonical URL ────────────────────────────────────────────── #}
+{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ article.get_absolute_url }}{% endblock %}
+
+{# ── Open Graph ───────────────────────────────────────────────── #}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ article.title }}{% endblock %}
+{% block og_description %}{{ article.excerpt|truncatechars:200 }}{% endblock %}
+{% block og_image %}
+{% if article.featured_image %}
+<meta property="og:image"        content="{{ request.scheme }}://{{ request.get_host }}{{ article.featured_image.url }}" />
+<meta property="og:image:width"  content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt"    content="{{ article.featured_image_caption|default:article.title }}" />
+{% else %}
+<meta property="og:image"        content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-default.jpg' %}" />
+<meta property="og:image:width"  content="1200" />
+<meta property="og:image:height" content="630" />
+{% endif %}
+{% endblock %}
+
+{# ── Twitter Cards ────────────────────────────────────────────── #}
+{% block twitter_card %}summary_large_image{% endblock %}
+{% block twitter_title %}{{ article.title }}{% endblock %}
+{% block twitter_description %}{{ article.excerpt|truncatechars:200 }}{% endblock %}
+{% block twitter_creator %}{% if article.author.bio %}{{ site_twitter }}{% else %}{{ site_twitter }}{% endif %}{% endblock %}
+{% block twitter_image %}
+{% if article.featured_image %}
+<meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ article.featured_image.url }}" />
+{% else %}
+<meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-default.jpg' %}" />
+{% endif %}
+{% endblock %}
+
+{# ── Article-specific Open Graph meta ────────────────────────── #}
+{% block article_meta %}
+<meta property="article:published_time" content="{{ article.publish_date|date:'c' }}" />
+<meta property="article:modified_time"  content="{{ article.updated_at|date:'c' }}" />
+<meta property="article:author"         content="{{ request.scheme }}://{{ request.get_host }}{% url 'news:author' article.author.username %}" />
+<meta property="article:section"        content="{{ article.category.name }}" />
+{% for tag in article.tags.all %}<meta property="article:tag" content="{{ tag.name }}" />
+{% endfor %}
+{% endblock %}
+
+{# ── JSON-LD: NewsArticle structured data (Google News requirement) ── #}
+{% block json_ld %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "NewsArticle",
+  "headline": "{{ article.title|escapejs }}",
+  "description": "{{ article.excerpt|truncatechars:155|escapejs }}",
+  "url": "{{ request.scheme }}://{{ request.get_host }}{{ article.get_absolute_url }}",
+  {% if article.featured_image %}
+  "image": {
+    "@type": "ImageObject",
+    "url": "{{ request.scheme }}://{{ request.get_host }}{{ article.featured_image.url }}",
+    "caption": "{{ article.featured_image_caption|default:article.title|escapejs }}"
+  },
+  {% endif %}
+  "datePublished": "{{ article.publish_date|date:'c' }}",
+  "dateModified": "{{ article.updated_at|date:'c' }}",
+  "author": {
+    "@type": "Person",
+    "name": "{{ article.author.get_full_name|default:article.author.username|escapejs }}",
+    "url": "{{ request.scheme }}://{{ request.get_host }}{% url 'news:author' article.author.username %}"
+  },
+  "publisher": {
+    "@type": "NewsMediaOrganization",
+    "name": "{{ site_name|escapejs }}",
+    "url": "https://{{ site_domain }}",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://{{ site_domain }}/static/img/logo.png"
+    }
+  },
+  "articleSection": "{{ article.category.name|escapejs }}",
+  "keywords": "{{ article.tags.all|join:', '|escapejs }}"
+}
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/article_content.css' %}" />
+{% endblock %}
+
+{% block content %}
+
+<!-- Reading progress bar -->
+<div class="vn-progress-bar" id="reading-progress" role="progressbar"
+     aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Reading progress"></div>
+
+<!-- Preview banner -->
+{% if not article.is_published %}
+<div class="alert alert-warning alert-dismissible mb-0 rounded-0 border-0 border-bottom" role="alert">
+  <div class="container">
+    <i class="bi bi-eye me-2"></i>
+    <strong>Preview</strong> — this article is
+    <span class="badge bg-warning text-dark">{{ article.get_status_display }}</span>
+    and not publicly visible yet.
+  </div>
+</div>
+{% endif %}
+
+<article class="vn-article" itemscope itemtype="https://schema.org/NewsArticle">
+
+  <!-- ── Article Header ── -->
+  <header class="vn-article-header py-5">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+
+          <!-- Breadcrumb -->
+          <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small mb-0">
+              <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+              <li class="breadcrumb-item">
+                <a href="{{ article.category.get_absolute_url }}">{{ article.category.name }}</a>
+              </li>
+              <li class="breadcrumb-item active text-truncate" style="max-width:200px;">
+                {{ article.title|truncatechars:40 }}
+              </li>
+            </ol>
+          </nav>
+
+          <!-- Badges -->
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            {% if article.is_breaking %}
+            <span class="vn-hero-breaking-badge">
+              <i class="bi bi-lightning-charge-fill me-1"></i>Breaking
+            </span>
+            {% endif %}
+            <a href="{{ article.category.get_absolute_url }}"
+               class="vn-cat-pill text-decoration-none"
+               style="background:{{ article.category.color }}18;color:{{ article.category.color }};"
+               itemprop="articleSection">
+              <i class="bi {{ article.category.icon }} me-1"></i>{{ article.category.name }}
+            </a>
+            <span class="vn-article-meta ms-auto">
+              <i class="bi bi-clock me-1"></i>
+              <time itemprop="datePublished"
+                    datetime="{{ article.publish_date|date:'c' }}">
+                {% if article.publish_date %}{{ article.publish_date|date:"F j, Y" }}
+                {% else %}{{ article.created_at|date:"F j, Y" }}{% endif %}
+              </time>
+            </span>
+            <span class="vn-article-meta">
+              <i class="bi bi-eye me-1"></i>{{ article.views_count|default:0 }} views
+            </span>
+          </div>
+
+          <!-- Title -->
+          <h1 class="vn-article-title" itemprop="headline">{{ article.title }}</h1>
+          {% if article.subtitle %}
+          <p class="vn-article-subtitle" itemprop="alternativeHeadline">{{ article.subtitle }}</p>
+          {% endif %}
+
+          <!-- Byline -->
+          <div class="vn-byline mt-4 pt-4 border-top d-flex align-items-center gap-3 flex-wrap">
+            <a href="{% url 'news:author' article.author.username %}"
+               class="d-flex align-items-center gap-3 text-decoration-none"
+               itemprop="author" itemscope itemtype="https://schema.org/Person">
+              {% if article.author.avatar %}
+              <img src="{{ article.author.avatar.url }}" alt="{{ article.author.username }}"
+                   class="rounded-circle vn-byline-avatar-img" itemprop="image" />
+              {% else %}
+              <div class="vn-byline-avatar rounded-circle">
+                {{ article.author.first_name|first|upper }}{{ article.author.last_name|first|upper }}
+              </div>
+              {% endif %}
+              <div>
+                <div class="fw-semibold vn-link-dark" itemprop="name">
+                  {{ article.author.get_full_name|default:article.author.username }}
+                </div>
+                <div class="text-muted small">{{ article.author.get_role_display }}</div>
+              </div>
+            </a>
+
+            <!-- Share buttons -->
+            <div class="ms-auto d-flex gap-2 flex-wrap">
+              <a href="https://twitter.com/intent/tweet?url={{ request.build_absolute_uri|urlencode }}&text={{ article.title|urlencode }}"
+                 target="_blank" rel="noopener noreferrer"
+                 class="vn-share-btn" aria-label="Share on X">
+                <i class="bi bi-twitter-x"></i>
+              </a>
+              <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri|urlencode }}"
+                 target="_blank" rel="noopener noreferrer"
+                 class="vn-share-btn" aria-label="Share on Facebook">
+                <i class="bi bi-facebook"></i>
+              </a>
+              <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ request.build_absolute_uri|urlencode }}"
+                 target="_blank" rel="noopener noreferrer"
+                 class="vn-share-btn" aria-label="Share on LinkedIn">
+                <i class="bi bi-linkedin"></i>
+              </a>
+              <button class="vn-share-btn" id="copy-link-btn"
+                      onclick="copyArticleLink(this)"
+                      aria-label="Copy link">
+                <i class="bi bi-link-45deg"></i>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Featured Image ── -->
+  {% if article.featured_image %}
+  <div class="vn-article-hero-img">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-lg-10">
+          <figure class="m-0" itemprop="image" itemscope itemtype="https://schema.org/ImageObject">
+            <img src="{{ article.featured_image.url }}"
+                 alt="{{ article.featured_image_caption|default:article.title }}"
+                 class="img-fluid rounded-3 w-100 vn-article-hero-photo"
+                 itemprop="url" />
+            {% if article.featured_image_caption or article.featured_image_credit %}
+            <figcaption class="vn-image-caption mt-2 px-1">
+              {% if article.featured_image_caption %}
+              <span itemprop="caption">{{ article.featured_image_caption }}</span>
+              {% endif %}
+              {% if article.featured_image_credit %}
+              <span class="ms-2 opacity-75">{{ article.featured_image_credit }}</span>
+              {% endif %}
+            </figcaption>
+            {% endif %}
+          </figure>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ── Body ── -->
+  <div class="container py-5">
+    <div class="row justify-content-center">
+
+      <!-- Article body column -->
+      <div class="col-lg-8 col-xl-7">
+
+        <!-- Article body -->
+        <div class="vn-article-body ck-content" itemprop="articleBody" id="article-body">
+          {{ article.body|safe }}
+        </div>
+
+        <!-- Gallery -->
+        {% if article.gallery_images.exists %}
+        <div class="vn-gallery mt-5 pt-4 border-top">
+          <h4 class="fw-bold mb-4">
+            <i class="bi bi-images me-2 text-muted"></i>Gallery
+          </h4>
+          <div class="row g-3">
+            {% for img in article.gallery_images.all %}
+            <div class="col-6 col-md-4">
+              <figure class="m-0">
+                <a href="{{ img.image.url }}" target="_blank" rel="noopener">
+                  <img src="{{ img.image.url }}" alt="{{ img.caption|default:'Gallery image' }}"
+                       class="img-fluid rounded-2 w-100 vn-gallery-img"
+                       loading="lazy" />
+                </a>
+                {% if img.caption %}
+                <figcaption class="text-muted small mt-1">{{ img.caption }}</figcaption>
+                {% endif %}
+              </figure>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Tags -->
+        {% with tags=article.tags.all %}
+        {% if tags %}
+        <div class="mt-5 pt-4 border-top">
+          <span class="text-muted small fw-semibold me-2 text-uppercase tracking-wide">Tags</span>
+          {% for tag in tags %}
+          <a href="{% url 'news:tag' tag.slug %}" class="vn-tag-pill text-decoration-none me-1">
+            #{{ tag.name }}
+          </a>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <!-- Author bio box -->
+        <div class="vn-author-box mt-5 rounded-3 p-4">
+          <div class="d-flex align-items-start gap-4">
+            <a href="{% url 'news:author' article.author.username %}">
+              {% if article.author.avatar %}
+              <img src="{{ article.author.avatar.url }}" alt="{{ article.author.username }}"
+                   class="rounded-circle" style="width:72px;height:72px;object-fit:cover;flex-shrink:0;" />
+              {% else %}
+              <div class="vn-author-box-avatar">
+                {{ article.author.first_name|first|upper }}{{ article.author.last_name|first|upper }}
+              </div>
+              {% endif %}
+            </a>
+            <div>
+              <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                <a href="{% url 'news:author' article.author.username %}"
+                   class="fw-bold vn-link-dark text-decoration-none">
+                  {{ article.author.get_full_name|default:article.author.username }}
+                </a>
+                <span class="badge vn-role-badge vn-role-{{ article.author.role }}">
+                  {{ article.author.get_role_display }}
+                </span>
+              </div>
+              {% if article.author.bio %}
+              <p class="text-muted small mb-2">{{ article.author.bio }}</p>
+              {% else %}
+              <p class="text-muted small mb-2">
+                Reporter at Verse News covering {{ article.category.name|lower }}.
+              </p>
+              {% endif %}
+              <a href="{% url 'news:author' article.author.username %}"
+                 class="btn btn-sm btn-outline-primary">
+                More by this author <i class="bi bi-arrow-right ms-1"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Edit button (staff only) -->
+        {% if user.is_authenticated %}
+        {% if article.author == user or user.can_publish %}
+        <div class="mt-4 pt-4 border-top d-flex gap-2">
+          <a href="{% url 'news:article_edit' article.slug %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-pencil me-1"></i>Edit Article
+          </a>
+          <a href="{% url 'news:dashboard' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-grid me-1"></i>Newsroom
+          </a>
+        </div>
+        {% endif %}
+        {% endif %}
+
+      </div>
+
+      <!-- Sticky sidebar -->
+      <div class="col-lg-3 offset-lg-1 d-none d-xl-block">
+        <div class="sticky-top" style="top:80px;">
+          {% get_categories as sidebar_cats %}
+          {% include 'news/partials/sidebar.html' with categories=sidebar_cats %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</article>
+
+<!-- ── Related Articles ── -->
+{% if related %}
+<section class="vn-related-section py-5" aria-labelledby="related-heading">
+  <div class="container">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <h2 class="vn-section-heading mb-0" id="related-heading">
+        <span class="vn-section-accent"></span>More from {{ article.category.name }}
+      </h2>
+      <a href="{{ article.category.get_absolute_url }}" class="vn-see-all-link">
+        All {{ article.category.name }} <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+    <div class="row g-4">
+      {% for rel in related %}
+      <div class="col-sm-6 col-lg-3">
+        {% include 'news/partials/article_card.html' with article=rel %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function copyArticleLink(btn) {
+  navigator.clipboard.writeText(window.location.href).then(function() {
+    var icon = btn.querySelector('i');
+    icon.className = 'bi bi-check2';
+    btn.classList.add('vn-share-btn--success');
+    setTimeout(function() {
+      icon.className = 'bi bi-link-45deg';
+      btn.classList.remove('vn-share-btn--success');
+    }, 2000);
+  });
+}
+</script>
+{% endblock %}

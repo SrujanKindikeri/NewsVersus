@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% load news_tags %}
+
+{% block title %}{{ category.name }} – Verse News{% endblock %}
+{% block meta_description %}{{ category.description|default:"Browse all"|truncatechars:120 }} {{ category.name }} articles on Verse News.{% endblock %}
+
+{% block content %}
+
+<!-- Category hero -->
+<section class="vn-cat-hero" style="border-bottom:4px solid {{ category.color }};">
+  <div class="container py-5">
+    <div class="row align-items-center">
+      <div class="col">
+        <nav aria-label="breadcrumb" class="mb-2">
+          <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ category.name }}</li>
+          </ol>
+        </nav>
+        <div class="d-flex align-items-center gap-3 mb-2">
+          <span class="vn-cat-hero-icon" style="background:{{ category.color }}18;color:{{ category.color }};">
+            <i class="bi {{ category.icon }}"></i>
+          </span>
+          <h1 class="fw-bold mb-0">{{ category.name }}</h1>
+        </div>
+        {% if category.description %}
+        <p class="text-muted mb-0 mt-2">{{ category.description }}</p>
+        {% endif %}
+      </div>
+      <div class="col-auto text-center">
+        <div class="fw-bold" style="font-size:2.5rem;color:{{ category.color }};">
+          {{ page_obj.paginator.count }}
+        </div>
+        <div class="text-muted small">Article{{ page_obj.paginator.count|pluralize }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Body -->
+<section class="py-5">
+  <div class="container">
+    <div class="row g-5">
+
+      <!-- Articles -->
+      <div class="col-lg-8">
+        {% if page_obj.object_list %}
+
+        <!-- Top article large -->
+        {% if page_obj.number == 1 %}
+        <div class="mb-5">
+          <div class="vn-featured-card rounded-3 overflow-hidden">
+            <a href="{{ page_obj.object_list.0.get_absolute_url }}" class="d-block vn-featured-card-thumb">
+              {% if page_obj.object_list.0.featured_image %}
+              <img src="{{ page_obj.object_list.0.featured_image.url }}"
+                   alt="{{ page_obj.object_list.0.title }}"
+                   class="w-100 h-100" style="object-fit:cover;" />
+              {% else %}
+              <div class="w-100 h-100 d-flex align-items-center justify-content-center"
+                   style="background:{{ category.color }}18;">
+                <i class="bi {{ category.icon }}" style="font-size:3rem;color:{{ category.color }};opacity:.3;"></i>
+              </div>
+              {% endif %}
+            </a>
+            <div class="p-4">
+              <h2 class="vn-featured-card-title">
+                <a href="{{ page_obj.object_list.0.get_absolute_url }}"
+                   class="text-decoration-none stretched-link vn-link-dark">
+                  {{ page_obj.object_list.0.title }}
+                </a>
+              </h2>
+              <p class="text-muted mb-3">{{ page_obj.object_list.0.excerpt|truncatewords:30 }}</p>
+              <div class="d-flex align-items-center gap-3 flex-wrap">
+                <a href="{% url 'news:author' page_obj.object_list.0.author.username %}"
+                   class="vn-card-meta fw-semibold text-decoration-none vn-link-muted">
+                  {{ page_obj.object_list.0.author.get_full_name|default:page_obj.object_list.0.author.username }}
+                </a>
+                <span class="vn-card-meta">
+                  {% if page_obj.object_list.0.publish_date %}{{ page_obj.object_list.0.publish_date|date:"F j, Y" }}{% endif %}
+                </span>
+                <span class="vn-card-meta ms-auto">
+                  <i class="bi bi-eye me-1"></i>{{ page_obj.object_list.0.views_count }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4">
+          {% for article in page_obj|slice:"1:" %}
+          <div class="col-sm-6">
+            {% include 'news/partials/article_card.html' with article=article %}
+          </div>
+          {% endfor %}
+        </div>
+
+        {% else %}
+        <div class="row g-4">
+          {% for article in page_obj %}
+          <div class="col-sm-6">
+            {% include 'news/partials/article_card.html' with article=article %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <nav class="mt-5" aria-label="Category pagination">
+          <ul class="pagination justify-content-center gap-1">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+              <a class="page-link rounded-2" href="?page={{ page_obj.previous_page_number }}">
+                <i class="bi bi-chevron-left"></i>
+              </a>
+            </li>
+            {% endif %}
+            <li class="page-item disabled">
+              <span class="page-link rounded-2">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+              </span>
+            </li>
+            {% if page_obj.has_next %}
+            <li class="page-item">
+              <a class="page-link rounded-2" href="?page={{ page_obj.next_page_number }}">
+                <i class="bi bi-chevron-right"></i>
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5">
+          <i class="bi bi-newspaper text-muted" style="font-size:4rem;opacity:.3;"></i>
+          <p class="text-muted mt-3 fw-semibold fs-5">No published articles in this category yet.</p>
+          <a href="{% url 'news:article_list' %}" class="btn btn-outline-primary mt-2">
+            Browse all news
+          </a>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Sidebar -->
+      <div class="col-lg-4">
+        <div class="sticky-top" style="top:80px;">
+          {% include 'news/partials/sidebar.html' with categories=categories %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+{% endblock %}

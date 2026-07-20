@@ -1,0 +1,141 @@
+{% extends 'news/dashboard/base_dashboard.html' %}
+{% load news_tags %}
+
+{% block dashboard_content %}
+
+<div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-5">
+  <div>
+    <p class="text-muted small mb-1 text-uppercase fw-semibold tracking-wide">Editorial</p>
+    <h1 class="h2 fw-bold mb-0">Review Queue</h1>
+  </div>
+  <span class="badge bg-warning text-dark px-3 py-2 fs-6 rounded-pill align-self-center">
+    {{ pending_count }} pending
+  </span>
+</div>
+
+<!-- ── Pending articles ── -->
+{% if pending %}
+<div class="row g-4 mb-5">
+  {% for article in pending %}
+  <div class="col-md-6 col-xl-4">
+    <div class="vn-review-card h-100 rounded-3 overflow-hidden d-flex flex-column">
+
+      <!-- Thumbnail -->
+      {% if article.featured_image %}
+      <div style="height:160px;overflow:hidden;flex-shrink:0;">
+        <img src="{{ article.featured_image.url }}" alt=""
+             class="w-100 h-100" style="object-fit:cover;" />
+      </div>
+      {% else %}
+      <div class="vn-review-card-placeholder d-flex align-items-center justify-content-center"
+           style="height:100px;flex-shrink:0;background:{{ article.category.color }}18;">
+        <i class="bi {{ article.category.icon }}" style="font-size:2rem;color:{{ article.category.color }};opacity:.4;"></i>
+      </div>
+      {% endif %}
+
+      <!-- Body -->
+      <div class="p-4 flex-grow-1 d-flex flex-column">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="badge rounded-pill" style="background:{{ article.category.color }};">
+            {{ article.category.name }}
+          </span>
+          {% if article.is_breaking %}
+          <span class="badge bg-danger">Breaking</span>
+          {% endif %}
+        </div>
+
+        <h2 class="h6 fw-bold mb-1 lh-sm">{{ article.title }}</h2>
+        <p class="text-muted small flex-grow-1 mb-3">{{ article.excerpt|truncatewords:18 }}</p>
+
+        <!-- Author & time -->
+        <div class="d-flex align-items-center gap-2 mb-3 pb-3 border-bottom">
+          <div class="vn-review-author-avatar">
+            {{ article.author.first_name|first|upper }}{{ article.author.last_name|first|upper }}
+          </div>
+          <div>
+            <div class="small fw-semibold lh-1">
+              {{ article.author.get_full_name|default:article.author.username }}
+            </div>
+            <div class="text-muted" style="font-size:.72rem;">
+              Submitted {{ article.updated_at|timesince }} ago
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="d-flex gap-2">
+          <a href="{% url 'news:article_review' article.slug %}"
+             class="btn btn-primary btn-sm flex-grow-1">
+            <i class="bi bi-clipboard-check me-1"></i>Review
+          </a>
+          <a href="{{ article.get_absolute_url }}" target="_blank"
+             class="btn btn-outline-secondary btn-sm" title="Preview">
+            <i class="bi bi-eye"></i>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="vn-dash-card rounded-3 text-center py-5 mb-5">
+  <i class="bi bi-inbox text-muted" style="font-size:3.5rem;opacity:.3;"></i>
+  <p class="text-muted mt-3 fw-semibold fs-5">Queue is empty</p>
+  <p class="text-muted small">All submitted articles have been reviewed.</p>
+</div>
+{% endif %}
+
+<!-- ── Recently reviewed ── -->
+{% if recent %}
+<h2 class="h5 fw-bold mb-3 mt-2">Recently Reviewed</h2>
+<div class="vn-dash-card rounded-3 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 vn-articles-table">
+      <thead>
+        <tr>
+          <th class="ps-4">Article</th>
+          <th>Author</th>
+          <th>Decision</th>
+          <th>Date</th>
+          <th class="pe-4"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for article in recent %}
+        <tr>
+          <td class="ps-4">
+            <div class="fw-semibold small text-truncate" style="max-width:260px;">
+              {{ article.title }}
+            </div>
+            <span class="badge rounded-pill mt-1" style="background:{{ article.category.color }};font-size:.65rem;">
+              {{ article.category.name }}
+            </span>
+          </td>
+          <td class="text-muted small">
+            {{ article.author.get_full_name|default:article.author.username }}
+          </td>
+          <td>
+            <span class="vn-status-pill vn-status-{{ article.status }}">
+              <i class="bi {{ article.status|status_icon }} me-1"></i>
+              {{ article.get_status_display }}
+            </span>
+          </td>
+          <td class="text-muted small">{{ article.updated_at|date:"M j, Y" }}</td>
+          <td class="pe-4 text-end">
+            <a href="{{ article.get_absolute_url }}" target="_blank"
+               class="vn-action-btn" title="View">
+              <i class="bi bi-eye"></i>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

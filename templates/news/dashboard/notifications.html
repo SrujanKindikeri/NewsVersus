@@ -1,0 +1,111 @@
+{% extends 'news/dashboard/base_dashboard.html' %}
+{% load news_tags %}
+
+{% block dashboard_content %}
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-5">
+  <div>
+    <p class="text-muted small mb-1 text-uppercase fw-semibold tracking-wide">Newsroom</p>
+    <h1 class="h2 fw-bold mb-0">Notifications</h1>
+  </div>
+  {% if unread_count %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="mark_all_read" />
+    <button type="submit" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-check2-all me-1"></i>Mark all as read
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+{% if page_obj.object_list %}
+<div class="vn-dash-card rounded-3 overflow-hidden">
+  {% for notif in page_obj %}
+  <div class="vn-notif-row {% if not notif.is_read %}vn-notif-row--unread{% endif %}
+              d-flex align-items-start gap-3 px-4 py-3">
+
+    <!-- Icon -->
+    <div class="vn-notif-icon vn-notif-{{ notif.kind }} flex-shrink-0">
+      {% if notif.kind == 'submitted' %}<i class="bi bi-send-fill"></i>
+      {% elif notif.kind == 'approved' %}<i class="bi bi-check-circle-fill"></i>
+      {% elif notif.kind == 'rejected' %}<i class="bi bi-x-circle-fill"></i>
+      {% elif notif.kind == 'published' %}<i class="bi bi-globe2"></i>
+      {% else %}<i class="bi bi-pencil-fill"></i>
+      {% endif %}
+    </div>
+
+    <!-- Content -->
+    <div class="flex-grow-1 min-w-0">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <p class="mb-1 small {% if not notif.is_read %}fw-semibold{% endif %}">
+          {{ notif.message }}
+        </p>
+        {% if not notif.is_read %}
+        <span class="vn-notif-unread-dot flex-shrink-0"></span>
+        {% endif %}
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <span class="text-muted" style="font-size:.72rem;">
+          <i class="bi bi-clock me-1"></i>{{ notif.created_at|timesince }} ago
+        </span>
+        <a href="{{ notif.article.get_absolute_url }}"
+           class="text-primary text-decoration-none small">
+          <i class="bi bi-arrow-right me-1"></i>View article
+        </a>
+        {% if not notif.is_read %}
+        <form method="post" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="mark_read" />
+          <input type="hidden" name="notification_id" value="{{ notif.pk }}" />
+          <button type="submit" class="btn btn-link btn-sm p-0 text-muted small">
+            Mark read
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+  {% if not forloop.last %}
+  <div class="border-bottom mx-4"></div>
+  {% endif %}
+  {% endfor %}
+
+  <!-- Pagination -->
+  {% if page_obj.has_other_pages %}
+  <div class="px-4 py-3 border-top d-flex justify-content-center">
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+            <i class="bi bi-chevron-left"></i>
+          </a>
+        </li>
+        {% endif %}
+        <li class="page-item disabled">
+          <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        </li>
+        {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+
+{% else %}
+<div class="vn-dash-card rounded-3 text-center py-5">
+  <i class="bi bi-bell text-muted" style="font-size:3rem;opacity:.3;"></i>
+  <p class="text-muted mt-3 fw-semibold">No notifications yet</p>
+  <p class="text-muted small">You'll be notified when articles are submitted, reviewed, or published.</p>
+</div>
+{% endif %}
+
+{% endblock %}

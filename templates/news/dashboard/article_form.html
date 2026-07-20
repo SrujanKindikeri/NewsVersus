@@ -1,0 +1,305 @@
+{% extends 'news/dashboard/base_dashboard.html' %}
+{% load static news_tags %}
+
+{% block extra_css %}
+{{ form.media.css }}
+<link rel="stylesheet" href="{% static 'css/article_form.css' %}" />
+{% endblock %}
+
+{% block dashboard_content %}
+
+<div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-4">
+  <div>
+    <p class="text-muted small mb-1 text-uppercase fw-semibold tracking-wide">
+      {% if action == 'Create' %}New Article{% else %}Editing{% endif %}
+    </p>
+    <h1 class="h2 fw-bold mb-0 lh-sm">
+      {% if article %}{{ article.title|truncatechars:60 }}{% else %}New Article{% endif %}
+    </h1>
+    {% if article %}
+    <div class="mt-2 d-flex gap-2 align-items-center">
+      <span class="vn-status-pill vn-status-{{ article.status }}">
+        <i class="bi {{ article.status|status_icon }} me-1"></i>
+        {{ article.get_status_display }}
+      </span>
+      {% if article.views_count %}
+      <span class="text-muted small">
+        <i class="bi bi-eye me-1"></i>{{ article.views_count }} views
+      </span>
+      {% endif %}
+      <span id="autosave-indicator" class="small ms-1"></span>
+    </div>
+    {% endif %}
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'news:dashboard' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Back
+    </a>
+    {% if article %}
+    <a href="{{ article.get_absolute_url }}" class="btn btn-outline-primary btn-sm" target="_blank">
+      <i class="bi bi-eye me-1"></i>Preview
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Rejection feedback banner -->
+{% if article and article.status == 'rejected' and article.rejection_reason %}
+<div class="alert alert-danger d-flex gap-3 align-items-start rounded-3 mb-4" role="alert">
+  <i class="bi bi-x-circle-fill fs-5 mt-1 flex-shrink-0"></i>
+  <div>
+    <div class="fw-bold mb-1">This article was returned for revisions</div>
+    <p class="mb-0">{{ article.rejection_reason }}</p>
+    {% if article.editor_note %}
+    <div class="mt-2 text-muted small">
+      <strong>Editor note:</strong> {{ article.editor_note }}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" id="article-form" novalidate>
+  {% csrf_token %}
+
+  <div class="row g-4">
+
+    <!-- ── Main column ── -->
+    <div class="col-xl-8">
+
+      <!-- Headline -->
+      <div class="vn-dash-card p-4 rounded-3 mb-4">
+        <div class="vn-form-section-label">Headline</div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">
+            Title <span class="text-danger">*</span>
+          </label>
+          {{ form.title }}
+          {% if form.title.errors %}
+          <div class="invalid-feedback d-block">{{ form.title.errors|join:", " }}</div>
+          {% endif %}
+        </div>
+        <div>
+          <label class="form-label fw-semibold">Sub-headline</label>
+          {{ form.subtitle }}
+        </div>
+      </div>
+
+      <!-- Excerpt -->
+      <div class="vn-dash-card p-4 rounded-3 mb-4">
+        <div class="vn-form-section-label">Excerpt</div>
+        <label class="form-label fw-semibold">
+          Summary <span class="text-danger">*</span>
+        </label>
+        {{ form.excerpt }}
+        {% if form.excerpt.errors %}
+        <div class="invalid-feedback d-block">{{ form.excerpt.errors|join:", " }}</div>
+        {% endif %}
+        <div id="excerpt-counter" class="text-muted small mt-1">
+          500 characters remaining
+        </div>
+        <div class="text-muted small">
+          Shown on listing pages. 30–500 characters.
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="vn-dash-card p-4 rounded-3 mb-4">
+        <div class="vn-form-section-label">Article Body</div>
+        {{ form.body }}
+        {% if form.body.errors %}
+        <div class="invalid-feedback d-block mt-1">{{ form.body.errors|join:", " }}</div>
+        {% endif %}
+      </div>
+
+      <!-- Featured image -->
+      <div class="vn-dash-card p-4 rounded-3 mb-4">
+        <div class="vn-form-section-label">Featured Image</div>
+        {% if article.featured_image %}
+        <div class="mb-3 position-relative">
+          <img src="{{ article.featured_image.url }}" alt="Featured image"
+               class="img-thumbnail w-100" style="max-height:220px;object-fit:cover;" />
+          <span class="position-absolute top-0 start-0 m-2 badge bg-dark opacity-75">Current</span>
+        </div>
+        {% endif %}
+        <div class="mb-3">{{ form.featured_image }}</div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Caption</label>
+            {{ form.featured_image_caption }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Credit / Source</label>
+            {{ form.featured_image_credit }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Gallery -->
+      <div class="vn-dash-card p-4 rounded-3 mb-4">
+        <div class="vn-form-section-label">
+          Gallery Images <span class="text-muted fw-normal">(up to 20)</span>
+        </div>
+        {{ formset.management_form }}
+        {% for img_form in formset %}
+        <div class="vn-gallery-row p-3 rounded-2 border mb-3
+                    {% if img_form.instance.pk %}bg-light{% endif %}">
+          {% if img_form.instance.pk and img_form.instance.image %}
+          <div class="mb-2">
+            <img src="{{ img_form.instance.image.url }}" alt=""
+                 class="rounded-2" style="height:60px;width:80px;object-fit:cover;" />
+          </div>
+          {% endif %}
+          <div class="row g-2 align-items-center">
+            <div class="col-md-4">{{ img_form.image }}</div>
+            <div class="col-md-4">{{ img_form.caption }}</div>
+            <div class="col-md-3">{{ img_form.credit }}</div>
+            <div class="col-md-1 text-center">
+              {% if img_form.instance.pk %}
+              <div class="form-check form-check-inline small text-danger">
+                {{ img_form.DELETE }}
+                <label class="form-check-label">Del</label>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {{ img_form.id }}
+          {% if img_form.errors %}
+          <div class="text-danger small mt-1">{{ img_form.errors }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+    </div>
+
+    <!-- ── Sidebar column ── -->
+    <div class="col-xl-4">
+
+      <!-- Publish actions -->
+      <div class="vn-dash-card p-4 rounded-3 mb-4">
+        <div class="vn-form-section-label">Publish</div>
+        <div class="d-grid gap-2">
+          <!-- Save Draft -->
+          <button type="submit" name="_action" value="save_draft"
+                  class="btn btn-outline-secondary">
+            <i class="bi bi-floppy me-2"></i>Save Draft
+          </button>
+
+          <!-- Submit for Review (reporters + own draft/rejected articles) -->
+          {% if not user.can_publish %}
+          <button type="submit" name="_action" value="submit"
+                  class="btn btn-warning">
+            <i class="bi bi-send me-2"></i>Submit for Review
+          </button>
+          {% endif %}
+
+          <!-- Publish directly (editor/admin) -->
+          {% if user.can_publish %}
+          <button type="submit" name="_action" value="publish"
+                  class="btn btn-primary">
+            <i class="bi bi-globe me-2"></i>Publish Now
+          </button>
+          {% endif %}
+        </div>
+
+        <!-- Scheduled publish date -->
+        {% if form.publish_date %}
+        <hr class="my-3" />
+        <div>
+          <label class="form-label small fw-semibold">Schedule Date</label>
+          {{ form.publish_date }}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Taxonomy -->
+      <div class="vn-dash-card p-4 rounded-3 mb-4">
+        <div class="vn-form-section-label">Taxonomy</div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">
+            Category <span class="text-danger">*</span>
+          </label>
+          {{ form.category }}
+          {% if form.category.errors %}
+          <div class="invalid-feedback d-block">{{ form.category.errors|join:", " }}</div>
+          {% endif %}
+        </div>
+        <div>
+          <label class="form-label fw-semibold">Tags</label>
+          {{ form.tags }}
+          <div class="text-muted small mt-1">Comma-separated</div>
+        </div>
+      </div>
+
+      <!-- Options -->
+      <div class="vn-dash-card p-4 rounded-3 mb-4">
+        <div class="vn-form-section-label">Options</div>
+        <div class="vn-check-row">
+          {{ form.is_breaking }}
+          <label class="form-check-label" for="{{ form.is_breaking.id_for_label }}">
+            <i class="bi bi-exclamation-circle me-1 text-danger"></i>Breaking News badge
+          </label>
+        </div>
+        {% if form.is_featured %}
+        <div class="vn-check-row">
+          {{ form.is_featured }}
+          <label class="form-check-label" for="{{ form.is_featured.id_for_label }}">
+            <i class="bi bi-star me-1 text-warning"></i>Feature on homepage
+          </label>
+        </div>
+        {% endif %}
+        <div class="vn-check-row">
+          {{ form.allow_comments }}
+          <label class="form-check-label" for="{{ form.allow_comments.id_for_label }}">
+            <i class="bi bi-chat me-1 text-secondary"></i>Allow comments
+          </label>
+        </div>
+      </div>
+
+      <!-- Workflow history (edit only) -->
+      {% if history %}
+      <div class="vn-dash-card p-4 rounded-3 mb-4">
+        <div class="vn-form-section-label">History</div>
+        <ol class="vn-timeline mb-0">
+          {% for event in history %}
+          <li class="vn-timeline-item">
+            <div class="d-flex align-items-start gap-2">
+              <span class="vn-timeline-dot vn-status-{{ event.to_status }}"></span>
+              <div>
+                <div class="small fw-semibold lh-1">
+                  {{ event.to_status|title }}
+                </div>
+                <div class="text-muted" style="font-size:.7rem;">
+                  {{ event.actor.get_full_name|default:event.actor.username|default:"System" }}
+                  · {{ event.created_at|date:"M j" }}
+                </div>
+              </div>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+      {% endif %}
+
+      <!-- Danger zone -->
+      {% if article and article|can_delete:user %}
+      <div class="vn-dash-card p-4 rounded-3 border-danger-subtle">
+        <div class="vn-form-section-label text-danger">Danger Zone</div>
+        <a href="{% url 'news:article_delete' article.slug %}"
+           class="btn btn-outline-danger btn-sm w-100">
+          <i class="bi bi-trash me-1"></i>Delete This Article
+        </a>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+
+</form>
+
+{% endblock %}
+
+{% block extra_js %}
+{{ form.media.js }}
+{% endblock %}

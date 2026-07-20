@@ -1,0 +1,375 @@
+{% extends 'base.html' %}
+{% load static news_tags %}
+
+{% block title %}Verse News – Stories Worth Telling{% endblock %}
+{% block meta_description %}Verse News delivers independent, in-depth journalism on politics, technology, science, culture, and the stories shaping our world.{% endblock %}
+
+{% block content %}
+
+<!-- ═══════════════════════════════════════════════════════════════
+     HERO
+══════════════════════════════════════════════════════════════════ -->
+{% get_featured_articles 5 as featured %}
+{% get_latest_articles 1 as hero_fallback %}
+
+{% with hero=featured|first|default:hero_fallback|first %}
+{% if hero %}
+<section class="vn-hero" aria-label="Featured story">
+  <div class="vn-hero-bg"
+       {% if hero.featured_image %}
+       style="background-image:url('{{ hero.featured_image.url }}');"
+       {% endif %}>
+    <div class="vn-hero-overlay"></div>
+  </div>
+  <div class="container vn-hero-content">
+    <div class="row align-items-end">
+      <div class="col-lg-8 col-xl-7">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          {% if hero.is_breaking %}
+          <span class="vn-hero-breaking-badge">
+            <i class="bi bi-lightning-charge-fill me-1"></i>Breaking
+          </span>
+          {% endif %}
+          <a href="{{ hero.category.get_absolute_url }}"
+             class="vn-hero-cat-badge text-decoration-none"
+             style="background:{{ hero.category.color }};">
+            {{ hero.category.name }}
+          </a>
+        </div>
+        <h1 class="vn-hero-headline">
+          <a href="{{ hero.get_absolute_url }}" class="text-white text-decoration-none">
+            {{ hero.title }}
+          </a>
+        </h1>
+        <p class="vn-hero-excerpt">{{ hero.excerpt|truncatewords:28 }}</p>
+        <div class="d-flex align-items-center gap-4 mt-4">
+          <div class="d-flex align-items-center gap-2">
+            {% if hero.author.avatar %}
+            <img src="{{ hero.author.avatar.url }}" alt="{{ hero.author.username }}"
+                 class="rounded-circle" style="width:36px;height:36px;object-fit:cover;border:2px solid rgba(255,255,255,.3);" />
+            {% else %}
+            <div class="vn-hero-author-avatar">
+              {{ hero.author.first_name|first|upper }}{{ hero.author.last_name|first|upper }}
+            </div>
+            {% endif %}
+            <div>
+              <a href="{% url 'news:author' hero.author.username %}"
+                 class="vn-hero-author-name text-decoration-none">
+                {{ hero.author.get_full_name|default:hero.author.username }}
+              </a>
+              <div class="vn-hero-meta">
+                {% if hero.publish_date %}{{ hero.publish_date|date:"F j, Y" }}{% endif %}
+              </div>
+            </div>
+          </div>
+          <a href="{{ hero.get_absolute_url }}" class="btn btn-primary btn-lg px-4 ms-auto">
+            Read Story <i class="bi bi-arrow-right ms-2"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Mini featured cards on the right -->
+      {% if featured|length > 1 %}
+      <div class="col-lg-4 d-none d-lg-block">
+        <div class="vn-hero-sidebar">
+          {% for art in featured|slice:"1:4" %}
+          <a href="{{ art.get_absolute_url }}" class="vn-hero-sidebar-item text-decoration-none">
+            <div class="vn-hero-sidebar-thumb flex-shrink-0">
+              {% if art.featured_image %}
+              <img src="{{ art.featured_image.url }}" alt="{{ art.title }}"
+                   class="w-100 h-100" style="object-fit:cover;" loading="lazy" />
+              {% else %}
+              <div class="w-100 h-100 d-flex align-items-center justify-content-center"
+                   style="background:{{ art.category.color }}22;">
+                <i class="bi {{ art.category.icon }}" style="color:{{ art.category.color }};font-size:1.2rem;"></i>
+              </div>
+              {% endif %}
+            </div>
+            <div>
+              <span class="vn-hero-sidebar-cat" style="color:{{ art.category.color }};">
+                {{ art.category.name }}
+              </span>
+              <h4 class="vn-hero-sidebar-title">{{ art.title|truncatechars:60 }}</h4>
+            </div>
+          </a>
+          {% if not forloop.last %}<div class="vn-hero-divider"></div>{% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</section>
+{% else %}
+<!-- Fallback hero when no articles exist -->
+<section class="vn-hero-plain d-flex align-items-center">
+  <div class="container">
+    <div class="row align-items-center gy-5">
+      <div class="col-lg-6">
+        <span class="badge bg-primary mb-3 px-3 py-2 fs-6">Independent Journalism</span>
+        <h1 class="vn-hero-headline-plain">
+          Stories That<br /><span class="vn-highlight">Shape the World</span>
+        </h1>
+        <p class="lead mt-3 mb-4" style="color:rgba(255,255,255,.7);">
+          Verse News delivers in-depth reporting on the stories that matter most.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{% url 'news:article_list' %}" class="btn btn-primary btn-lg px-4">
+            Browse News <i class="bi bi-arrow-right ms-2"></i>
+          </a>
+          <a href="{% url 'core:about' %}" class="btn btn-outline-light btn-lg px-4">Our Story</a>
+        </div>
+      </div>
+      <div class="col-lg-6 text-center">
+        <div class="vn-hero-graphic">
+          <i class="bi bi-newspaper vn-hero-icon"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endwith %}
+
+<!-- ═══════════════════════════════════════════════════════════════
+     LATEST NEWS + SIDEBAR
+══════════════════════════════════════════════════════════════════ -->
+{% get_latest_articles 12 as latest %}
+{% get_categories as all_cats %}
+
+<section class="py-5" aria-labelledby="latest-heading">
+  <div class="container">
+    <div class="row g-5">
+
+      <!-- Main content -->
+      <div class="col-lg-8">
+        <div class="d-flex align-items-center justify-content-between mb-4">
+          <h2 class="vn-section-heading mb-0" id="latest-heading">
+            <span class="vn-section-accent"></span>Latest News
+          </h2>
+          <a href="{% url 'news:article_list' %}" class="vn-see-all-link">
+            All stories <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+
+        {% if latest %}
+        <!-- First article large -->
+        <div class="mb-4">
+          <div class="vn-featured-card rounded-3 overflow-hidden">
+            <a href="{{ latest.0.get_absolute_url }}" class="d-block vn-featured-card-thumb">
+              {% if latest.0.featured_image %}
+              <img src="{{ latest.0.featured_image.url }}" alt="{{ latest.0.title }}"
+                   class="w-100 h-100" style="object-fit:cover;" />
+              {% else %}
+              <div class="w-100 h-100 d-flex align-items-center justify-content-center"
+                   style="background:{{ latest.0.category.color }}18;">
+                <i class="bi {{ latest.0.category.icon }}"
+                   style="font-size:3.5rem;color:{{ latest.0.category.color }};opacity:.35;"></i>
+              </div>
+              {% endif %}
+            </a>
+            <div class="p-4">
+              <div class="d-flex gap-2 mb-2">
+                <a href="{{ latest.0.category.get_absolute_url }}"
+                   class="vn-cat-pill text-decoration-none"
+                   style="background:{{ latest.0.category.color }}18;color:{{ latest.0.category.color }};">
+                  {{ latest.0.category.name }}
+                </a>
+                {% if latest.0.is_breaking %}
+                <span class="vn-breaking-pill">Breaking</span>
+                {% endif %}
+              </div>
+              <h2 class="vn-featured-card-title">
+                <a href="{{ latest.0.get_absolute_url }}" class="text-decoration-none stretched-link vn-link-dark">
+                  {{ latest.0.title }}
+                </a>
+              </h2>
+              <p class="text-muted mb-3">{{ latest.0.excerpt|truncatewords:30 }}</p>
+              <div class="d-flex align-items-center gap-3">
+                <a href="{% url 'news:author' latest.0.author.username %}"
+                   class="vn-card-meta text-decoration-none vn-link-muted fw-semibold">
+                  {{ latest.0.author.get_full_name|default:latest.0.author.username }}
+                </a>
+                <span class="vn-card-meta">
+                  {% if latest.0.publish_date %}{{ latest.0.publish_date|date:"F j, Y" }}{% endif %}
+                </span>
+                <span class="vn-card-meta ms-auto">
+                  <i class="bi bi-eye me-1"></i>{{ latest.0.views_count }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rest as grid -->
+        <div class="row g-4">
+          {% for article in latest|slice:"1:7" %}
+          <div class="col-sm-6">
+            {% include 'news/partials/article_card.html' with article=article %}
+          </div>
+          {% endfor %}
+        </div>
+
+        {% if latest|length > 7 %}
+        <!-- Remaining as horizontal list -->
+        <div class="mt-4">
+          <h3 class="vn-subsection-heading mb-3">More Stories</h3>
+          <div class="vn-list-card">
+            {% for article in latest|slice:"7:" %}
+            <div class="px-4 py-3 {% if not forloop.last %}border-bottom{% endif %}">
+              {% include 'news/partials/article_card.html' with article=article card_style='horizontal' %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5">
+          <i class="bi bi-newspaper text-muted" style="font-size:4rem;opacity:.3;"></i>
+          <p class="text-muted mt-3 fw-semibold">No published articles yet.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Sidebar -->
+      <div class="col-lg-4">
+        <div class="sticky-top" style="top:80px;">
+          {% include 'news/partials/sidebar.html' with categories=all_cats %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TRENDING SECTION
+══════════════════════════════════════════════════════════════════ -->
+{% get_trending_articles 6 as trending %}
+{% if trending %}
+<section class="vn-trending-section py-5" aria-labelledby="trending-heading">
+  <div class="container">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <h2 class="vn-section-heading mb-0" id="trending-heading">
+        <span class="vn-section-accent vn-accent-fire"></span>
+        <i class="bi bi-fire me-2 text-danger"></i>Trending Now
+      </h2>
+    </div>
+    <div class="row g-4">
+      {% for article in trending %}
+      <div class="col-sm-6 col-lg-4">
+        <div class="vn-trending-card h-100 rounded-3 overflow-hidden position-relative">
+          {% if article.featured_image %}
+          <img src="{{ article.featured_image.url }}" alt="{{ article.title }}"
+               class="vn-trending-img" loading="lazy" />
+          {% else %}
+          <div class="vn-trending-placeholder d-flex align-items-center justify-content-center"
+               style="background:linear-gradient(135deg,{{ article.category.color }}22,{{ article.category.color }}44);">
+            <i class="bi {{ article.category.icon }}" style="font-size:3rem;color:{{ article.category.color }};opacity:.5;"></i>
+          </div>
+          {% endif %}
+          <div class="vn-trending-overlay"></div>
+          <div class="vn-trending-body">
+            <span class="vn-trending-num">{{ forloop.counter }}</span>
+            <a href="{{ article.category.get_absolute_url }}"
+               class="vn-trending-cat text-decoration-none"
+               style="color:{{ article.category.color }};">
+              {{ article.category.name }}
+            </a>
+            <h3 class="vn-trending-title">
+              <a href="{{ article.get_absolute_url }}" class="text-white text-decoration-none stretched-link">
+                {{ article.title }}
+              </a>
+            </h3>
+            <div class="vn-trending-meta">
+              {% if article.publish_date %}{{ article.publish_date|date:"M j, Y" }}{% endif %}
+              <span class="ms-3"><i class="bi bi-eye me-1"></i>{{ article.views_count }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ═══════════════════════════════════════════════════════════════
+     BROWSE BY CATEGORY
+══════════════════════════════════════════════════════════════════ -->
+<section class="py-5 vn-cats-section" aria-labelledby="cats-heading">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold" id="cats-heading">Browse by Topic</h2>
+      <p class="text-muted">Comprehensive coverage across every beat that matters</p>
+    </div>
+    {% get_categories as all_cats %}
+    <div class="row g-3 justify-content-center">
+      {% for cat in all_cats %}
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <a href="{{ cat.get_absolute_url }}"
+           class="vn-category-tile d-block text-center p-4 rounded-3 h-100 text-decoration-none"
+           style="--cat-color:{{ cat.color }};">
+          <i class="bi {{ cat.icon }} vn-cat-tile-icon mb-3 d-block"></i>
+          <div class="fw-semibold small vn-link-dark">{{ cat.name }}</div>
+          <div class="vn-cat-tile-count mt-1">{{ cat.pub_count }} article{{ cat.pub_count|pluralize }}</div>
+        </a>
+      </div>
+      {% empty %}
+      {% for category in categories_list %}
+      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <div class="vn-category-tile text-center p-4 rounded-3 h-100">
+          <i class="bi {{ category.icon }} vn-cat-tile-icon mb-3 d-block"></i>
+          <div class="fw-semibold small">{{ category.name }}</div>
+        </div>
+      </div>
+      {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     CTA / NEWSLETTER BAND
+══════════════════════════════════════════════════════════════════ -->
+<section class="vn-cta-band py-5" aria-label="Newsletter signup">
+  <div class="container">
+    <div class="vn-cta-inner rounded-4 p-5 text-center">
+      <div class="vn-cta-icon mb-3">
+        <i class="bi bi-newspaper"></i>
+      </div>
+      <h2 class="fw-bold text-white mb-2">
+        {% if user.is_authenticated %}
+        Welcome back, {{ user.first_name|default:user.username }}
+        {% else %}
+        Join the Verse News Community
+        {% endif %}
+      </h2>
+      <p class="text-white-50 mb-4 fs-5">
+        {% if user.is_authenticated %}
+        Explore the latest stories curated just for you.
+        {% else %}
+        Get top stories delivered every morning. Free, forever.
+        {% endif %}
+      </p>
+      {% if user.is_authenticated %}
+      <a href="{% url 'news:article_list' %}" class="btn btn-light btn-lg px-5 fw-semibold">
+        <i class="bi bi-arrow-right me-2"></i>Explore News
+      </a>
+      {% else %}
+      <div class="d-flex justify-content-center gap-3 flex-wrap">
+        <a href="{% url 'accounts:register' %}" class="btn btn-light btn-lg px-5 fw-semibold">
+          Get Started – Free
+        </a>
+        <a href="{% url 'accounts:login' %}" class="btn btn-outline-light btn-lg px-5">
+          Sign In
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}

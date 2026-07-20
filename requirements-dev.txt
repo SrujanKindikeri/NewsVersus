@@ -1,0 +1,12 @@
+# ── Development / testing extras (not installed in production image) ──
+-r requirements.txt
+
+# Linting
+flake8==7.1.0
+flake8-django==1.4
+
+# Testing
+coverage==7.5.4
+
+# Debug toolbar (optional, uncomment when needed)
+# django-debug-toolbar==4.4.6

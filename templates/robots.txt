@@ -1,0 +1,22 @@
+# robots.txt – Verse News
+# https://{{ request.get_host }}/robots.txt
+
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /accounts/
+Disallow: /news/newsroom/
+Disallow: /ckeditor5/
+Disallow: /media/avatars/
+
+# Crawl-delay for all bots
+Crawl-delay: 1
+
+# Google News bot – full access to public articles
+User-agent: Googlebot-News
+Allow: /news/
+Disallow: /news/newsroom/
+
+# Sitemap declarations
+Sitemap: https://{{ request.get_host }}/sitemap.xml
+Sitemap: https://{{ request.get_host }}/news-sitemap.xml

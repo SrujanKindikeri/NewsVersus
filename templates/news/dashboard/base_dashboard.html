@@ -1,0 +1,285 @@
+{% extends 'base.html' %}
+{% load news_tags %}
+
+{% block content %}
+<div class="vn-dashboard d-flex" style="min-height:calc(100vh - 64px);">
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside class="vn-dash-sidebar d-none d-lg-flex flex-column" aria-label="Newsroom navigation">
+    <div class="p-3 flex-grow-1">
+
+      <!-- User card -->
+      <div class="vn-dash-user-card p-3 rounded-3 mb-4">
+        {% if user.avatar %}
+          <img src="{{ user.avatar.url }}" alt="{{ user.username }}"
+               class="rounded-circle mb-2" style="width:44px;height:44px;object-fit:cover;" />
+        {% else %}
+          <div class="vn-dash-avatar rounded-circle mb-2">
+            {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+          </div>
+        {% endif %}
+        <div class="fw-semibold small text-white lh-1">
+          {{ user.get_full_name|default:user.username }}
+        </div>
+        <div class="mt-1">
+          <span class="badge vn-role-badge vn-role-{{ user.role }}">
+            {{ user.get_role_display }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Nav section: Write -->
+      <div class="vn-dash-nav-label">Write</div>
+      <ul class="nav flex-column gap-1 mb-3">
+        <li>
+          <a href="{% url 'news:article_create' %}"
+             class="nav-link vn-dash-link {% if request.resolver_match.url_name == 'article_create' %}active{% endif %}">
+            <i class="bi bi-plus-circle me-2"></i>New Article
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'news:dashboard' %}"
+             class="nav-link vn-dash-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+            <i class="bi bi-grid-3x3-gap me-2"></i>All My Articles
+          </a>
+        </li>
+      </ul>
+
+      <!-- Nav section: My Articles (status shortcuts) -->
+      <div class="vn-dash-nav-label">My Articles</div>
+      <ul class="nav flex-column gap-1 mb-3">
+        <li>
+          <a href="{% url 'news:my_drafts' %}"
+             class="nav-link vn-dash-link d-flex justify-content-between
+                    {% if request.resolver_match.url_name == 'my_drafts' %}active{% endif %}">
+            <span><i class="bi bi-file-earmark me-2"></i>Drafts</span>
+            {% with c=status_counts|get_item:'draft' %}
+              {% if c %}<span class="vn-dash-count">{{ c }}</span>{% endif %}
+            {% endwith %}
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'news:my_pending' %}"
+             class="nav-link vn-dash-link d-flex justify-content-between
+                    {% if request.resolver_match.url_name == 'my_pending' %}active{% endif %}">
+            <span><i class="bi bi-hourglass-split me-2"></i>Pending Review</span>
+            {% with c=status_counts|get_item:'pending_review' %}
+              {% if c %}<span class="vn-dash-count vn-dash-count--warning">{{ c }}</span>{% endif %}
+            {% endwith %}
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'news:my_published' %}"
+             class="nav-link vn-dash-link d-flex justify-content-between
+                    {% if request.resolver_match.url_name == 'my_published' %}active{% endif %}">
+            <span><i class="bi bi-globe me-2"></i>Published</span>
+            {% with c=status_counts|get_item:'published' %}
+              {% if c %}<span class="vn-dash-count vn-dash-count--primary">{{ c }}</span>{% endif %}
+            {% endwith %}
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'news:my_rejected' %}"
+             class="nav-link vn-dash-link d-flex justify-content-between
+                    {% if request.resolver_match.url_name == 'my_rejected' %}active{% endif %}">
+            <span><i class="bi bi-x-circle me-2"></i>Rejected</span>
+            {% with c=status_counts|get_item:'rejected' %}
+              {% if c %}<span class="vn-dash-count vn-dash-count--danger">{{ c }}</span>{% endif %}
+            {% endwith %}
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'news:my_approved' %}"
+             class="nav-link vn-dash-link d-flex justify-content-between
+                    {% if request.resolver_match.url_name == 'my_approved' %}active{% endif %}">
+            <span><i class="bi bi-check-circle me-2"></i>Approved</span>
+            {% with c=status_counts|get_item:'approved' %}
+              {% if c %}<span class="vn-dash-count" style="background:#d1fae5;color:#065f46;">{{ c }}</span>{% endif %}
+            {% endwith %}
+          </a>
+        </li>
+      </ul>
+
+      <!-- Nav section: Editor/Admin only -->
+      {% if user.can_publish %}
+      <div class="vn-dash-nav-label">Editorial</div>
+      <ul class="nav flex-column gap-1 mb-3">
+        <li>
+          <a href="{% url 'news:review_queue' %}"
+             class="nav-link vn-dash-link d-flex justify-content-between
+                    {% if 'review' in request.resolver_match.url_name %}active{% endif %}">
+            <span><i class="bi bi-inbox me-2"></i>Review Queue</span>
+            {% if pending_count %}
+            <span class="vn-dash-count vn-dash-count--warning">{{ pending_count }}</span>
+            {% endif %}
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'news:all_pending' %}"
+             class="nav-link vn-dash-link d-flex justify-content-between
+                    {% if request.resolver_match.url_name == 'all_pending' %}active{% endif %}">
+            <span><i class="bi bi-hourglass-split me-2"></i>All Pending</span>
+            {% if pending_count %}
+            <span class="vn-dash-count vn-dash-count--warning">{{ pending_count }}</span>
+            {% endif %}
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'news:all_approved' %}"
+             class="nav-link vn-dash-link
+                    {% if request.resolver_match.url_name == 'all_approved' %}active{% endif %}">
+            <i class="bi bi-check-circle me-2"></i>All Approved
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'news:all_published' %}"
+             class="nav-link vn-dash-link
+                    {% if request.resolver_match.url_name == 'all_published' %}active{% endif %}">
+            <i class="bi bi-globe me-2"></i>All Published
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'news:all_rejected' %}"
+             class="nav-link vn-dash-link
+                    {% if request.resolver_match.url_name == 'all_rejected' %}active{% endif %}">
+            <i class="bi bi-x-circle me-2"></i>All Rejected
+          </a>
+        </li>
+      </ul>
+      {% endif %}
+
+      <!-- Analytics (editor / admin) -->
+      {% if user.can_publish %}
+      <div class="vn-dash-nav-label">Insights</div>
+      <ul class="nav flex-column gap-1 mb-3">
+        <li>
+          <a href="{% url 'news:analytics' %}"
+             class="nav-link vn-dash-link
+                    {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">
+            <i class="bi bi-bar-chart-line me-2"></i>Analytics
+          </a>
+        </li>
+      </ul>
+      {% endif %}
+
+      {% if user.role == 'admin' %}
+      <div class="vn-dash-nav-label">Admin</div>
+      <ul class="nav flex-column gap-1 mb-3">
+        <li>
+          <a href="{% url 'accounts:user_management' %}"
+             class="nav-link vn-dash-link
+                    {% if request.resolver_match.url_name == 'user_management' %}active{% endif %}">
+            <i class="bi bi-people me-2"></i>User Management
+          </a>
+        </li>
+      </ul>
+      {% endif %}
+
+      <!-- Notifications -->
+      <div class="vn-dash-nav-label">Account</div>
+      <ul class="nav flex-column gap-1 mb-3">
+        <li>
+          <a href="{% url 'news:notifications' %}"
+             class="nav-link vn-dash-link d-flex justify-content-between
+                    {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}">
+            <span><i class="bi bi-bell me-2"></i>Notifications</span>
+            {% if unread_count %}
+            <span class="vn-dash-count vn-dash-count--primary">{{ unread_count }}</span>
+            {% endif %}
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'accounts:profile' %}" class="nav-link vn-dash-link">
+            <i class="bi bi-person me-2"></i>My Profile
+          </a>
+        </li>
+        {% if user.is_staff %}
+        <li>
+          <a href="{% url 'admin:index' %}" class="nav-link vn-dash-link">
+            <i class="bi bi-gear me-2"></i>Admin Panel
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+    </div>
+
+    <!-- View site link at bottom -->
+    <div class="p-3 border-top border-secondary">
+      <a href="{% url 'news:article_list' %}"
+         class="nav-link vn-dash-link text-muted small">
+        <i class="bi bi-box-arrow-up-right me-2"></i>View News Site
+      </a>
+    </div>
+  </aside>
+
+  <!-- ═══ MAIN CONTENT ═══ -->
+  <main class="vn-dash-main flex-grow-1 p-4 p-lg-5" style="min-width:0;">
+
+    <!-- Mobile nav toggle -->
+    <div class="d-lg-none mb-3">
+      <button class="btn btn-outline-secondary btn-sm" type="button"
+              data-bs-toggle="offcanvas" data-bs-target="#mobileNav">
+        <i class="bi bi-list me-1"></i>Menu
+      </button>
+    </div>
+
+    {% block dashboard_content %}{% endblock %}
+  </main>
+
+</div>
+
+<!-- Mobile offcanvas nav -->
+<div class="offcanvas offcanvas-start vn-dash-offcanvas" tabindex="-1" id="mobileNav">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title text-white">Newsroom</h5>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body p-0">
+    <ul class="nav flex-column p-3 gap-1">
+      <li><a href="{% url 'news:article_create' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-plus-circle me-2"></i>New Article</a></li>
+      <li><a href="{% url 'news:dashboard' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-grid-3x3-gap me-2"></i>All Articles</a></li>
+      <li><a href="{% url 'news:my_drafts' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-file-earmark me-2"></i>Drafts</a></li>
+      <li><a href="{% url 'news:my_pending' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-hourglass-split me-2"></i>Pending</a></li>
+      <li><a href="{% url 'news:my_approved' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-check-circle me-2"></i>Approved</a></li>
+      <li><a href="{% url 'news:my_published' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-globe me-2"></i>Published</a></li>
+      <li><a href="{% url 'news:my_rejected' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-x-circle me-2"></i>Rejected</a></li>
+      {% if user.can_publish %}
+      <li><a href="{% url 'news:review_queue' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-inbox me-2"></i>Review Queue
+        {% if pending_count %}
+        <span class="badge bg-warning text-dark ms-1">{{ pending_count }}</span>
+        {% endif %}
+      </a></li>
+      <li><a href="{% url 'news:all_pending' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-hourglass-split me-2"></i>All Pending</a></li>
+      <li><a href="{% url 'news:all_approved' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-check-circle me-2"></i>All Approved</a></li>
+      <li><a href="{% url 'news:all_published' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-globe me-2"></i>All Published</a></li>
+      <li><a href="{% url 'news:all_rejected' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-x-circle me-2"></i>All Rejected</a></li>
+      <li><a href="{% url 'news:analytics' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-bar-chart-line me-2"></i>Analytics</a></li>
+      {% endif %}
+      {% if user.role == 'admin' %}
+      <li><a href="{% url 'accounts:user_management' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-people me-2"></i>User Management</a></li>
+      {% endif %}
+      <li><a href="{% url 'news:notifications' %}" class="nav-link vn-dash-link">
+        <i class="bi bi-bell me-2"></i>Notifications
+        {% if unread_count %}
+        <span class="badge bg-primary ms-1">{{ unread_count }}</span>
+        {% endif %}
+      </a></li>
+    </ul>
+  </div>
+</div>
+
+{% endblock %}

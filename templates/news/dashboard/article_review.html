@@ -1,0 +1,228 @@
+{% extends 'news/dashboard/base_dashboard.html' %}
+{% load static news_tags %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/article_content.css' %}" />
+{% endblock %}
+
+{% block dashboard_content %}
+
+<!-- Header -->
+<div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-4">
+  <div>
+    <p class="text-muted small mb-1 text-uppercase fw-semibold tracking-wide">Editorial Review</p>
+    <h1 class="h2 fw-bold mb-0 lh-sm">{{ article.title }}</h1>
+    <p class="text-muted mt-2 mb-0">
+      By <strong>{{ article.author.get_full_name|default:article.author.username }}</strong>
+      &nbsp;·&nbsp; Submitted {{ article.updated_at|timesince }} ago
+      &nbsp;·&nbsp;
+      <span class="badge rounded-pill" style="background:{{ article.category.color }};">
+        {{ article.category.name }}
+      </span>
+    </p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'news:review_queue' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Queue
+    </a>
+    <a href="{{ article.get_absolute_url }}" target="_blank" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-eye me-1"></i>Full Preview
+    </a>
+    <a href="{% url 'news:article_edit' article.slug %}" class="btn btn-outline-dark btn-sm">
+      <i class="bi bi-pencil me-1"></i>Edit Article
+    </a>
+  </div>
+</div>
+
+<div class="row g-4 align-items-start">
+
+  <!-- ── Left: article preview ── -->
+  <div class="col-xl-8">
+    <div class="vn-dash-card p-4 p-md-5 rounded-3 mb-4">
+
+      <!-- Flags -->
+      <div class="d-flex gap-2 mb-3">
+        {% if article.is_breaking %}
+        <span class="badge bg-danger">Breaking News</span>
+        {% endif %}
+        {% if article.is_featured %}
+        <span class="badge bg-warning text-dark">Featured</span>
+        {% endif %}
+        {% with tags=article.tags.all %}
+        {% for tag in tags %}
+        <span class="badge bg-light text-dark border">#{{ tag.name }}</span>
+        {% endfor %}
+        {% endwith %}
+      </div>
+
+      <!-- Featured image -->
+      {% if article.featured_image %}
+      <figure class="mb-4 m-0">
+        <img src="{{ article.featured_image.url }}" alt="{{ article.title }}"
+             class="img-fluid rounded-3 w-100" style="max-height:360px;object-fit:cover;" />
+        {% if article.featured_image_caption or article.featured_image_credit %}
+        <figcaption class="mt-2 text-muted small fst-italic">
+          {{ article.featured_image_caption }}
+          {% if article.featured_image_credit %}
+          <span class="ms-2">{{ article.featured_image_credit }}</span>
+          {% endif %}
+        </figcaption>
+        {% endif %}
+      </figure>
+      {% endif %}
+
+      <!-- Excerpt -->
+      <div class="vn-review-excerpt p-3 rounded-2 mb-4">
+        <div class="text-muted small fw-semibold text-uppercase mb-1">Excerpt</div>
+        <p class="mb-0 fst-italic">{{ article.excerpt }}</p>
+      </div>
+
+      <!-- Subtitle -->
+      {% if article.subtitle %}
+      <p class="lead text-muted mb-4">{{ article.subtitle }}</p>
+      {% endif %}
+
+      <!-- Body -->
+      <div class="vn-article-body ck-content vn-review-body-scroll">
+        {{ article.body|safe }}
+      </div>
+
+      <!-- Gallery -->
+      {% if article.gallery_images.exists %}
+      <div class="mt-4 pt-4 border-top">
+        <div class="text-muted small fw-semibold mb-2">
+          <i class="bi bi-images me-1"></i>
+          {{ article.gallery_images.count }} Gallery Image{{ article.gallery_images.count|pluralize }}
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          {% for img in article.gallery_images.all %}
+          <a href="{{ img.image.url }}" target="_blank">
+            <img src="{{ img.image.url }}" alt="{{ img.caption }}"
+                 class="rounded-2" style="height:72px;width:96px;object-fit:cover;" />
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+
+    <!-- Workflow history -->
+    {% if history %}
+    <div class="vn-dash-card rounded-3 p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-clock-history me-2 text-muted"></i>Workflow History</h6>
+      <ol class="vn-timeline mb-0">
+        {% for event in history %}
+        <li class="vn-timeline-item">
+          <div class="d-flex align-items-start gap-3">
+            <span class="vn-timeline-dot vn-status-{{ event.to_status }}"></span>
+            <div>
+              <div class="small fw-semibold">
+                {% if event.to_status == 'pending_review' %}Pending Review
+                {% elif event.to_status == 'staff_reporter' %}Staff Reporter
+                {% else %}{{ event.to_status|title }}
+                {% endif %}
+                <span class="text-muted fw-normal">
+                  by {{ event.actor.get_full_name|default:event.actor.username|default:"System" }}
+                </span>
+              </div>
+              {% if event.note %}
+              <div class="text-muted small mt-1 fst-italic">{{ event.note }}</div>
+              {% endif %}
+              <div class="text-muted" style="font-size:.72rem;">
+                {{ event.created_at|date:"M j, Y · g:i a" }}
+              </div>
+            </div>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ── Right: decision panel ── -->
+  <div class="col-xl-4">
+    <div class="vn-dash-card p-4 rounded-3 sticky-top" style="top:80px;">
+      <h5 class="fw-bold mb-4">
+        <i class="bi bi-clipboard-check me-2 text-primary"></i>Editorial Decision
+      </h5>
+
+      <!-- Article meta summary -->
+      <div class="vn-review-meta mb-4">
+        <div class="vn-review-meta-row">
+          <span class="text-muted small">Author</span>
+          <span class="small fw-semibold">
+            {{ article.author.get_full_name|default:article.author.username }}
+          </span>
+        </div>
+        <div class="vn-review-meta-row">
+          <span class="text-muted small">Role</span>
+          <span class="badge vn-role-badge vn-role-{{ article.author.role }}">
+            {{ article.author.get_role_display }}
+          </span>
+        </div>
+        <div class="vn-review-meta-row">
+          <span class="text-muted small">Category</span>
+          <span class="small">{{ article.category }}</span>
+        </div>
+        <div class="vn-review-meta-row">
+          <span class="text-muted small">Created</span>
+          <span class="small">{{ article.created_at|date:"M j, Y" }}</span>
+        </div>
+        <div class="vn-review-meta-row">
+          <span class="text-muted small">Current Status</span>
+          <span class="vn-status-pill vn-status-{{ article.status }}">
+            {{ article.get_status_display }}
+          </span>
+        </div>
+      </div>
+
+      <!-- ── Approve ── -->
+      <form method="post" class="mb-3">
+        {% csrf_token %}
+        <input type="hidden" name="decision" value="approve" />
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Note to author (optional)</label>
+          <textarea name="note" class="form-control form-control-sm"
+                    rows="2" placeholder="Well written! Minor style note…"></textarea>
+        </div>
+        <button type="submit" class="btn btn-success w-100">
+          <i class="bi bi-check-lg me-2"></i>Approve Article
+        </button>
+      </form>
+
+      <!-- ── Publish directly ── -->
+      <form method="post" class="mb-3">
+        {% csrf_token %}
+        <input type="hidden" name="decision" value="publish" />
+        <button type="submit" class="btn btn-primary w-100">
+          <i class="bi bi-globe me-2"></i>Approve & Publish Now
+        </button>
+      </form>
+
+      <hr class="my-3" />
+
+      <!-- ── Reject ── -->
+      <form method="post" id="reject-form">
+        {% csrf_token %}
+        <input type="hidden" name="decision" value="reject" />
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-danger">
+            Rejection Reason <span class="text-danger">*</span>
+          </label>
+          <textarea name="rejection_reason" class="form-control form-control-sm"
+                    rows="3" placeholder="Explain what needs to be changed…"
+                    required></textarea>
+          <div class="text-muted small mt-1">Sent directly to the author.</div>
+        </div>
+        <button type="submit" class="btn btn-outline-danger w-100">
+          <i class="bi bi-arrow-return-left me-2"></i>Return to Author
+        </button>
+      </form>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

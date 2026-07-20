@@ -1,0 +1,51 @@
+# deploy/render.yaml  –  Render.com Blueprint
+# https://render.com/docs/blueprint-spec
+# Place at repo root or reference via Render dashboard.
+
+services:
+  - type: web
+    name: versenews-web
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter            # change to standard/pro for production scale
+    region: oregon
+    branch: main
+    healthCheckPath: /
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: versenews.settings.production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: "your-app.onrender.com"
+      - key: DB_HOST
+        fromDatabase:
+          name: versenews-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: versenews-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: versenews-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: versenews-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: versenews-db
+          property: password
+      - key: SITE_DOMAIN
+        value: "your-app.onrender.com"
+
+databases:
+  - name: versenews-db
+    plan: starter
+    databaseName: versenews_db
+    user: versenews_user
